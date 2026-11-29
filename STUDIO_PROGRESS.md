@@ -351,3 +351,13 @@ Bu PR kod incelemesine hazırdır; canlı dağıtım ve genel üretim hazırlı�
 - İlk CI [#46270376024](https://github.com/canuck963/-MIXORA/actions/runs/46270376024) Node adımında 90/91 testle başarısız oldu. Yeni üretim RMS profili değil, test taşıyıcısının 5.5125 kHz frekansı 44.1 kHz'de tempo analizinin 10 ms/4 örnek attack envelope'ında ek dalgalanma oluşturup beat analizini belirsizleştirdi.
 - Fixture 5.5 kHz'e alındı: tüm üç örnekleme hızında 120 BPM onset analizi düzenli kalırken eski sabit-8 örnek RMS ölçümünün enerji oranı sample-rate'e göre belirgin değişiyor. Yeni tüm-örnek RMS profilinin aynı oranı vermesi bekleniyor.
 - Kod değişikliği korunuyor; test fixture düzeltmesinden sonra tam CI yeniden çalıştırılıyor. Başarılı workflow olmadan yeşil kabul edilmeyecek.
+
+
+### Nihai CI doğrulaması — 29 Kasım 2026, sample-rate invariant RMS
+
+- Kod/test commit'i [ed2dce7](https://github.com/canuck963/-MIXORA/commit/ed2dce79c9db3790752340320ac22eadc670086a) ve test fixture düzeltmesi [625cb8a](https://github.com/canuck963/-MIXORA/commit/625cb8a33642ac305874c186fd036ed03122a8e4) için push CI [#46270550425](https://github.com/canuck963/-MIXORA/actions/runs/46270550425) ve PR CI [#46270555736](https://github.com/canuck963/-MIXORA/actions/runs/46270555736) **başarılı**.
+- Node **91/91**, `tests/syntax.cjs`, Python **13/13**, Playwright Chromium ve WebKit mobil stüdyo/topluluk akışları geçti.
+- Yeni regresyon, 44.1/48/96 kHz sentetik kaynaklarda aynı 4.0 saniye giriş vuruşunu ve aynı enerji oranını doğruluyor; NaN içeren kaynak güvenli fallback'e dönüyor.
+- Tarayıcı akışında üç öneri önizlemesi, WAV export, proje kaydetme/geri yükleme, cihaz kütüphanesi, hesap/yayın/beğeni/yorum ve eski canlı DJ deck senaryoları iki motor üzerinde PASS.
+- İlk commit'in test fixture hatası üretim kodu hatası değildi: 5.5125 kHz test taşıyıcısı 44.1 kHz'de BPM analizini belirsizleştirdi. 5.5 kHz fixture düzeltmesi sonrası tüm testler geçti. Başarısız ilk workflow kayıtları korunmuştur.
+- Bu CI fiziksel iPhone Safari veya gerçek şarkılarla öznel miks/tempo drift testi değildir. Gerçek downbeat/phrase analizi, üç ayrı WAV'ın kalite karşılaştırması, gerçek SMTP ve üretim dağıtımı hâlâ açık.
