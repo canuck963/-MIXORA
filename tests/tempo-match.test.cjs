@@ -30,6 +30,19 @@ function energyLiftBuffer(rate=48000,seconds=12,ambiguous=false){
   return {sampleRate:rate,length,numberOfChannels:1,getChannelData:()=>right,duration:seconds};
 }
 
+function sampleRateEnergyLiftBuffer(rate, frequency=5512.5) {
+  const seconds=12,length=rate*seconds,data=new Float32Array(length);
+  const pulse=(time,strength)=>{
+    const from=Math.round(time*rate),to=Math.min(length,from+Math.round(.04*rate));
+    data.fill(strength,from,to);
+  };
+  for(let time=1;time<seconds-.2;time+=.5)pulse(time,.1);
+  const phase=-Math.PI/2;
+  for(let i=Math.round(4*rate);i<length;i++)
+    data[i]+=.15*Math.sin(2*Math.PI*frequency*i/rate+phase);
+  return {sampleRate:rate,length,numberOfChannels:1,getChannelData:()=>data,duration:seconds};
+}
+
 test('energetic drop chooses a sustained lift only on a confident beat grid',()=>{
   const buffer=energyLiftBuffer();
   const result=energeticDropEntry(buffer,0,12);
@@ -42,6 +55,24 @@ test('energetic drop chooses a sustained lift only on a confident beat grid',()=
     'uniform energy must keep the original entry');
   assert.equal(energeticDropEntry(energyLiftBuffer(48000,12,true),0,12),null,
     'ambiguous beat/offbeat grids must not move the entry');
+});
+
+test('energetic RMS profile is sample-rate invariant and rejects non-finite source samples',()=>{
+  const results=[44100,48000,96000].map(rate=>{
+    const result=energeticDropEntry(sampleRateEnergyLiftBuffer(rate),0,12);
+    assert.ok(result,'drop should be detected at '+rate+' Hz');
+    assert.equal(result.bpm,120);
+    assert.ok(Math.abs(result.start-4)<.03,'drop should use the same beat at '+rate+' Hz');
+    return result;
+  });
+  for(const result of results.slice(1)){
+    assert.ok(Math.abs(result.energyRatio-results[0].energyRatio)<.02,
+      'RMS energy ratio should not depend on the decoded sample rate');
+  }
+  const invalid=sampleRateEnergyLiftBuffer(44100);
+  invalid.getChannelData(0)[Math.floor(2.25*44100)]=NaN;
+  assert.equal(energeticDropEntry(invalid,0,12),null,
+    'invalid source samples must use the safe original-entry fallback');
 });
 
 test('Energetic suggestion uses the sustained beat-aligned lift while other plans stay independent',()=>{

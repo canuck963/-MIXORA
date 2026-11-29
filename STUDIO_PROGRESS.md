@@ -334,3 +334,13 @@ Bu PR kod incelemesine hazırdır; canlı dağıtım ve genel üretim hazırlı�
 - Tarayıcı testi üç öneriyi dinleme/uygulama, projeyi kaydetme ve geri yükleme, WAV dışa aktarma, yerel kütüphane kaydı, hesap/yayın/beğeni/yorum ve eski live deck akışlarını çalıştırdı. Yeni WSOLA doğrulaması, preview ve proje geri yükleme sonrası WAV export için aynı B kesitinin örnek hash'ini ve süresini karşılaştırdı; ikisi eşleşti.
 - Yeni 24 MiB sınırı ve UI bütçe kapısı Node testlerinden geçti. Bu sınır, yüksek örnekleme hızlı stereo kesitlerde 30 saniyeden kısa bölüm gerektirebilir.
 - Bu sonuçlar otomatik Chromium/WebKit testidir; fiziksel iPhone Safari, gerçek şarkılarla subjektif kalite/tempo drift, downbeat/phrase analizi, gerçek SMTP ve üretim dağıtımı doğrulaması değildir.
+
+
+## 29 Kasım 2026 — Enerjik giriş RMS örnekleme hızı tutarlılığı
+
+- Kod incelemesinde `energeticDropEntry` RMS hesabının sabit 8 örnek atlama kullandığı görüldü. Bu decimation, yüksek frekanslı içeriği 44.1/48/96 kHz kaynaklarda farklı fazlarla örnekleyebilir; aynı enerji yükselişi farklı bir ızgara penceresinde bulunabilir.
+- `assets/tempo.js` RMS taraması artık ilk 13,5 saniyeyle sınırlı 10 ms mean-square profilini tüm örneklerden oluşturur. Prefix toplamları 750 ms aday/doğrulama pencerelerini sabit zamanda ölçer; uzun kaynakların tamamı taranmaz. Non-finite örnek veya bozuk kanal güvenli fallback döndürür.
+- `tests/tempo-match.test.cjs` 5.5125 kHz taşıyıcı ve 120 BPM pulse içeren sentetik sinyali 44.1, 48 ve 96 kHz'de karşılaştırır; aynı 4.0 saniye vuruşunu ve örnekleme hızından bağımsız enerji oranını doğrular. NaN kaynak örneğinin fallback'i de test edilir.
+- Bu değişiklik downbeat/phrase detection veya ML değildir; mevcut sürdürülen enerji heuristiğinin örnekleme hızı tutarlılığını iyileştirir.
+- Kod/test commit'i için Node, syntax, Python, Chromium ve WebKit CI sonucu henüz bekleniyor. Başarılı tam workflow görülmeden yeşil kabul edilmeyecek.
+- Açık kalanlar: kullanım hakkı bulunan gerçek iki parçayla kulak/tempo-drift testi, fiziksel iPhone Safari, gerçek downbeat/phrase analizi, üç ayrı WAV kalite karşılaştırması, gerçek SMTP ve üretim dağıtımı.

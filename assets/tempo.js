@@ -303,59 +303,76 @@ function energeticDropEntry(buffer, start, end) {
 
   const baselineWindow = 1.5;
   const energyWindow = 0.75;
-  const stride = 8;
-  const rms = (from, to) => {
-    const first = Math.max(0, Math.floor(from * rate));
-    const last = Math.min(buffer.length, Math.floor(to * rate));
+  const frameSeconds = 0.01;
+  const frameSamples = Math.max(1, Math.round(rate * frameSeconds));
+  const windowFrames = Math.round(energyWindow / frameSeconds);
+  const baselineFrames = Math.round(baselineWindow / frameSeconds);
+  const firstSample = Math.max(0, Math.floor(start * rate));
+  // The scan is deliberately bounded to the baseline, 12-second search and
+  // one confirmation window. A long source must not make this analysis unbounded.
+  const scanSeconds = Math.min(end - start, 12 + energyWindow * 2);
+  const lastSample = Math.min(buffer.length, Math.floor((start + scanSeconds) * rate));
+  const frameCount = Math.floor((lastSample - firstSample) / frameSamples);
+  if (frameCount < baselineFrames + windowFrames * 2) return null;
+
+  // Build a 10 ms mean-square envelope from every decoded sample. The previous
+  // fixed 8-sample stride could alias high-frequency material differently at
+  // 44.1, 48 and 96 kHz, moving the same musical drop to different beats.
+  const energyPrefix = new Float64Array(frameCount + 1);
+  for (let frame = 0; frame < frameCount; frame++) {
+    const from = firstSample + frame * frameSamples;
+    const to = from + frameSamples;
     let power = 0, count = 0;
     for (const channel of channels) {
-      for (let index = first; index < last; index += stride) {
+      if (!channel || channel.length < to) return null;
+      for (let index = from; index < to; index++) {
         const sample = channel[index];
         if (!Number.isFinite(sample)) return null;
         power += sample * sample;
         count++;
       }
     }
-    return count ? Math.sqrt(power / count) : null;
+    if (!count) return null;
+    energyPrefix[frame + 1] = energyPrefix[frame] + power / count;
+  }
+
+  const rms = (fromFrame, toFrame) => {
+    if (fromFrame < 0 || toFrame > frameCount || toFrame <= fromFrame) return null;
+    return Math.sqrt(Math.max(0,
+      (energyPrefix[toFrame] - energyPrefix[fromFrame]) / (toFrame - fromFrame)));
   };
 
   // Compare equal-length windows. A longer baseline would dilute sparse but
   // regular beats and make a uniform pulse train look like a later energy lift.
-  const baselineA = rms(start, Math.min(end, start + energyWindow));
-  const baselineB = rms(start + energyWindow, Math.min(end, start + baselineWindow));
+  const baselineA = rms(0, windowFrames);
+  const baselineB = rms(windowFrames, baselineFrames);
   const baseline = baselineA === null || baselineB === null ? null : Math.max(baselineA, baselineB);
   // Reserve a second, non-overlapping window to verify that a candidate is
   // sustained. A single loud kick/snare must not become the remix entry.
-  const maxOffset = Math.min(12, end - start - energyWindow * 2);
-  if (baseline === null || maxOffset < baselineWindow) return null;
+  const maxOffsetFrame = Math.min(1200, frameCount - windowFrames * 2);
+  if (baseline === null || maxOffsetFrame < baselineFrames) return null;
 
   const threshold = Math.max(baseline * 1.5, baseline + 0.012, 0.02);
   let strongest = null;
-  for (let offset = baselineWindow; offset <= maxOffset + 1e-9; offset += 0.25) {
-    const level = rms(start + offset, Math.min(end, start + offset + energyWindow));
+  for (let offsetFrame = baselineFrames; offsetFrame <= maxOffsetFrame; offsetFrame += 25) {
+    const level = rms(offsetFrame, offsetFrame + windowFrames);
     if (level === null || level < threshold) continue;
 
     // The following 750 ms window must retain at least 65% of the candidate's
     // lift above baseline. This rejects isolated transients while allowing a
     // gradual drop whose energy settles after the initial rise.
-    const confirmation = rms(
-      start + offset + energyWindow,
-      Math.min(end, start + offset + energyWindow * 2)
-    );
+    const confirmation = rms(offsetFrame + windowFrames, offsetFrame + windowFrames * 2);
     const requiredConfirmation = baseline + (level - baseline) * 0.65;
     if (confirmation === null || confirmation < requiredConfirmation) continue;
 
     // Choose the first sustained rise, not a louder later section/outro.
-    strongest = {level, offset, confirmation};
+    strongest = {level, offset: offsetFrame * frameSeconds, confirmation};
     break;
   }
   if (!strongest) return null;
 
   const analysis = analyzeTempo(buffer, start, end);
   if (!analysis || analysis.ambiguous) return null;
-  // The first elevated beat often sits in the first third of the RMS window;
-  // aim there rather than at the window's leading edge, which may be a quarter
-  // beat early and outside the alignment tolerance.
   const target = start + strongest.offset + energyWindow / 2;
   const tolerance = Math.min(0.25, Math.max(0.06, 15 / analysis.bpm));
   let nearest = null;
@@ -375,7 +392,6 @@ function energeticDropEntry(buffer, start, end) {
     confirmationRatio: strongest.confirmation / Math.max(baseline, 0.005)
   };
 }
-
 // End the overlap at a sustained rise after an audible, quieter introduction.
 function emotionalFade(buffer, start, end, maxOverlap) {
   const rate = buffer.sampleRate;
