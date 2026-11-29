@@ -340,7 +340,14 @@ Bu PR kod incelemesine hazırdır; canlı dağıtım ve genel üretim hazırlı�
 
 - Kod incelemesinde `energeticDropEntry` RMS hesabının sabit 8 örnek atlama kullandığı görüldü. Bu decimation, yüksek frekanslı içeriği 44.1/48/96 kHz kaynaklarda farklı fazlarla örnekleyebilir; aynı enerji yükselişi farklı bir ızgara penceresinde bulunabilir.
 - `assets/tempo.js` RMS taraması artık ilk 13,5 saniyeyle sınırlı 10 ms mean-square profilini tüm örneklerden oluşturur. Prefix toplamları 750 ms aday/doğrulama pencerelerini sabit zamanda ölçer; uzun kaynakların tamamı taranmaz. Non-finite örnek veya bozuk kanal güvenli fallback döndürür.
-- `tests/tempo-match.test.cjs` 5.5125 kHz taşıyıcı ve 120 BPM pulse içeren sentetik sinyali 44.1, 48 ve 96 kHz'de karşılaştırır; aynı 4.0 saniye vuruşunu ve örnekleme hızından bağımsız enerji oranını doğrular. NaN kaynak örneğinin fallback'i de test edilir.
+- `tests/tempo-match.test.cjs` 5.5 kHz taşıyıcı ve 120 BPM pulse içeren sentetik sinyali 44.1, 48 ve 96 kHz'de karşılaştırır; aynı 4.0 saniye vuruşunu ve örnekleme hızından bağımsız enerji oranını doğrular. NaN kaynak örneğinin fallback'i de test edilir.
 - Bu değişiklik downbeat/phrase detection veya ML değildir; mevcut sürdürülen enerji heuristiğinin örnekleme hızı tutarlılığını iyileştirir.
 - Kod/test commit'i için Node, syntax, Python, Chromium ve WebKit CI sonucu henüz bekleniyor. Başarılı tam workflow görülmeden yeşil kabul edilmeyecek.
 - Açık kalanlar: kullanım hakkı bulunan gerçek iki parçayla kulak/tempo-drift testi, fiziksel iPhone Safari, gerçek downbeat/phrase analizi, üç ayrı WAV kalite karşılaştırması, gerçek SMTP ve üretim dağıtımı.
+
+
+### 29 Kasım — Sentetik test fixture düzeltmesi
+
+- İlk CI [#46270376024](https://github.com/canuck963/-MIXORA/actions/runs/46270376024) Node adımında 90/91 testle başarısız oldu. Yeni üretim RMS profili değil, test taşıyıcısının 5.5125 kHz frekansı 44.1 kHz'de tempo analizinin 10 ms/4 örnek attack envelope'ında ek dalgalanma oluşturup beat analizini belirsizleştirdi.
+- Fixture 5.5 kHz'e alındı: tüm üç örnekleme hızında 120 BPM onset analizi düzenli kalırken eski sabit-8 örnek RMS ölçümünün enerji oranı sample-rate'e göre belirgin değişiyor. Yeni tüm-örnek RMS profilinin aynı oranı vermesi bekleniyor.
+- Kod değişikliği korunuyor; test fixture düzeltmesinden sonra tam CI yeniden çalıştırılıyor. Başarılı workflow olmadan yeşil kabul edilmeyecek.

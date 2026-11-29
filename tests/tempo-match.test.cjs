@@ -30,7 +30,7 @@ function energyLiftBuffer(rate=48000,seconds=12,ambiguous=false){
   return {sampleRate:rate,length,numberOfChannels:1,getChannelData:()=>right,duration:seconds};
 }
 
-function sampleRateEnergyLiftBuffer(rate, frequency=5512.5) {
+function sampleRateEnergyLiftBuffer(rate, frequency=5500) {
   const seconds=12,length=rate*seconds,data=new Float32Array(length);
   const pulse=(time,strength)=>{
     const from=Math.round(time*rate),to=Math.min(length,from+Math.round(.04*rate));
