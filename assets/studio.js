@@ -87,7 +87,7 @@ function selectedSuggestion(i){
   if (entry) {
     const alignment = alignOverlayPair(
       tracks.A.buffer, ranges.A.start, ranges.A.end,
-      tracks.B.buffer, ranges.B.start, ranges.B.end, entry.delay
+      tracks.B.buffer, ranges.B.start, ranges.B.end, entry.delay, 0.10, entry.stretchRate ?? 1
     );
     if (!alignment) {
       suggestion.description += ' A/B kesitlerinde güvenilir ve düşük kaymalı vuruş eşleşmesi bulunamadı; varsayılan giriş korundu.';
@@ -95,7 +95,9 @@ function selectedSuggestion(i){
       entry.start = alignment.start;
       entry.delay = alignment.delay;
       suggestion.description += ' A/B giriş vuruşları eşleştirildi (' + alignment.aBpm + '/' +
-        alignment.bBpm + ' BPM; öngörülen kayma ' + Math.round(alignment.driftSeconds * 1000) + ' ms).';
+        alignment.bBpm + ' BPM; B kaynak ' + alignment.sourceBBpm + ' BPM × ' +
+        alignment.stretchRate.toFixed(2) + '; öngörülen kayma ' +
+        Math.round(alignment.driftSeconds * 1000) + ' ms).';
     }
   }
   return suggestion;

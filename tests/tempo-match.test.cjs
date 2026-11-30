@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {analyzeTempo,estimateTempo,tempoMatch,snapRangeToBeats,energeticDropEntry}=require('../assets/tempo.js');
+const {analyzeTempo,estimateTempo,tempoMatch,snapRangeToBeats,energeticDropEntry,alignOverlayPair}=require('../assets/tempo.js');
 const {suggestions}=require('../assets/mix-core.js');
 
 function pulseBuffer(rate,bpm,seconds=12,offbeatStrength=0){
@@ -310,4 +310,48 @@ test('WSOLA tempo UI rejects excerpts that exceed the mobile output-buffer budge
  const large={sampleRate:96000,length:96000*30,duration:30,numberOfChannels:2};
  assert.throws(()=>scope.validateBudget(large,0,30,.8),/24 MiB/);
  assert.throws(()=>scope.validateBudget(normal,0,31,1),/geçersiz/);
+});
+
+
+test('cinematic overlay drift uses B effective BPM after WSOLA tempo matching',()=>{
+  const a=pulseBuffer(48000,120),b=pulseBuffer(48000,100);
+  assert.equal(alignOverlayPair(a,0,12,b,1,12,4.8,.10,1),null,
+    'un-stretched 100 BPM B must not be treated as a 120 BPM match');
+  const aligned=alignOverlayPair(a,0,12,b,1,12,4.8,.10,1.2);
+  assert.ok(aligned,'1.20x WSOLA should bring B from 100 to 120 BPM');
+  assert.equal(aligned.aBpm,120);
+  assert.equal(aligned.sourceBBpm,100);
+  assert.equal(aligned.bBpm,120);
+  assert.equal(aligned.stretchRate,1.2);
+  assert.equal(aligned.start,1);
+  assert.equal(aligned.delay,5);
+  assert.ok(aligned.driftSeconds<.001);
+  assert.ok(aligned.overlapSeconds>6.9);
+  assert.equal(alignOverlayPair(a,0,12,b,1,12,4.8,.10,1.1),null,
+    'a rate that leaves excessive beat drift must still fall back');
+  for(const rate of [.79,1.251,NaN,Infinity])
+    assert.equal(alignOverlayPair(a,0,12,b,1,12,4.8,.10,rate),null);
+});
+
+test('cinematic suggestion passes its applied WSOLA rate into overlay alignment',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const source=fs.readFileSync('assets/studio.js','utf8');
+  const select=source.slice(source.indexOf('function selectedSuggestion'),source.indexOf('for(let i=0;i<3;i++)'));
+  const a=pulseBuffer(48000,120),b=pulseBuffer(48000,100);
+  const values={startA:0,endA:12,startB:1,endB:12};
+  const scope=vm.createContext({
+    tracks:{A:{buffer:a},B:{buffer:b}},
+    $:id=>({value:values[id]}),
+    MixCore:{suggestions},
+    MixoraWsola:{MAX_DURATION_SECONDS:30},
+    appliedTempoRate:1.2,
+    ...require('../assets/tempo.js')
+  });
+  vm.runInContext(select,scope);
+  const cinematic=scope.selectedSuggestion(2);
+  assert.equal(cinematic.clips[1].stretchRate,1.2);
+  assert.equal(cinematic.clips[1].start,1);
+  assert.match(cinematic.description,/120\/120 BPM/);
+  assert.match(cinematic.description,/B kaynak 100 BPM × 1\.20/);
+  assert.doesNotMatch(cinematic.description,/varsayılan giriş korundu/);
 });

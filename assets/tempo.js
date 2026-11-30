@@ -219,10 +219,14 @@ function alignOverlayEntry(buffer, start, end, delay) {
 // The pair is accepted only when both grids are confident and their projected
 // drift stays bounded for the actual overlap; this is phase alignment, not
 // time-stretch or a claim that either beat is a musical downbeat.
-function alignOverlayPair(aBuffer, aStart, aEnd, bBuffer, bStart, bEnd, delay, maxDriftSeconds = 0.10) {
-  if (![aStart, aEnd, bStart, bEnd, delay, maxDriftSeconds].every(Number.isFinite) ||
+// Align an overlay's two source onsets to their own observed beat grids.
+// When B is WSOLA-stretched, compare A against B's effective output tempo and
+// overlap duration. This is phase alignment, not downbeat detection.
+function alignOverlayPair(aBuffer, aStart, aEnd, bBuffer, bStart, bEnd, delay, maxDriftSeconds = 0.10, bStretchRate = 1) {
+  if (![aStart, aEnd, bStart, bEnd, delay, maxDriftSeconds, bStretchRate].every(Number.isFinite) ||
       aStart < 0 || bStart < 0 || aEnd - aStart < 4 || bEnd - bStart < 4 ||
-      delay < 0 || delay >= aEnd - aStart || maxDriftSeconds < 0.02 || maxDriftSeconds > 0.5) return null;
+      delay < 0 || delay >= aEnd - aStart || maxDriftSeconds < 0.02 || maxDriftSeconds > 0.5 ||
+      bStretchRate < 0.8 || bStretchRate > 1.25) return null;
 
   const a = analyzeTempo(aBuffer, aStart, aEnd);
   const b = analyzeTempo(bBuffer, bStart, bEnd);
@@ -244,18 +248,26 @@ function alignOverlayPair(aBuffer, aStart, aEnd, bBuffer, bStart, bEnd, delay, m
   const bBeat = nearestBeat(b, bStart);
   if (!aBeat || !bBeat || bEnd - bBeat.time < 0.15) return null;
 
-  const overlap = Math.min(aEnd - aBeat.time, bEnd - bBeat.time);
+  // WSOLA rate > 1 shortens B's output and raises its effective BPM.
+  const effectiveBPeriod = b.period / bStretchRate;
+  const overlap = Math.min(
+    aEnd - aBeat.time,
+    (bEnd - bBeat.time) / bStretchRate
+  );
   if (overlap < 0.5) return null;
-  const averagePeriod = (a.period + b.period) / 2;
-  const driftSeconds = Math.abs(a.period - b.period) * overlap / averagePeriod;
+  const averagePeriod = (a.period + effectiveBPeriod) / 2;
+  const driftSeconds = Math.abs(a.period - effectiveBPeriod) * overlap / averagePeriod;
   if (!Number.isFinite(driftSeconds) || driftSeconds > maxDriftSeconds) return null;
 
   return {
     start: bBeat.time,
     delay: aBeat.time - aStart,
     aBpm: a.bpm,
-    bBpm: b.bpm,
+    bBpm: Math.round(b.bpm * bStretchRate),
+    sourceBBpm: b.bpm,
+    stretchRate: bStretchRate,
     driftSeconds,
+    overlapSeconds: overlap,
     confidence: Math.min(a.confidence, b.confidence)
   };
 }

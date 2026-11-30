@@ -361,3 +361,12 @@ Bu PR kod incelemesine hazırdır; canlı dağıtım ve genel üretim hazırlı�
 - Tarayıcı akışında üç öneri önizlemesi, WAV export, proje kaydetme/geri yükleme, cihaz kütüphanesi, hesap/yayın/beğeni/yorum ve eski canlı DJ deck senaryoları iki motor üzerinde PASS.
 - İlk commit'in test fixture hatası üretim kodu hatası değildi: 5.5125 kHz test taşıyıcısı 44.1 kHz'de BPM analizini belirsizleştirdi. 5.5 kHz fixture düzeltmesi sonrası tüm testler geçti. Başarısız ilk workflow kayıtları korunmuştur.
 - Bu CI fiziksel iPhone Safari veya gerçek şarkılarla öznel miks/tempo drift testi değildir. Gerçek downbeat/phrase analizi, üç ayrı WAV'ın kalite karşılaştırması, gerçek SMTP ve üretim dağıtımı hâlâ açık.
+
+## 30 Kasım 2026 — Sinematik overlay drift hesabı WSOLA hızını dikkate alıyor
+
+- Kod incelemesinde Sinematik önerinin B klibine WSOLA stretchRate eklenmesine rağmen alignOverlayPair drift hesabının B'nin kaynak BPM/periyodunu kullandığı doğrulandı. Örneğin A=120 BPM, B=100 BPM ve WSOLA=1,20× iken ses gerçekte 120 BPM'e yaklaşsa da faz denetimi 100 BPM üzerinden yapılıp geçerli hizalamayı reddedebiliyordu.
+- assets/tempo.js: alignOverlayPair(..., maxDriftSeconds, bStretchRate) artık WSOLA sonrası B periyodunu b.period / bStretchRate, B'nin çıktı örtüşme süresini de (bEnd - bBeat) / bStretchRate olarak hesaplıyor. Güvenli 0,80–1,25 sınırı ve belirsiz tempo fallback'i korunuyor. Sonuç hem kaynak B BPM'ini hem efektif B BPM'ini ve hesaplanan örtüşme süresini döndürüyor.
+- assets/studio.js: Sinematik öneri, klibe uygulanmış WSOLA oranını faz/kayma kontrolüne geçiriyor; kullanıcıya kaynak B BPM'i, efektif BPM ve tempo oranı gösteriliyor.
+- tests/tempo-match.test.cjs: 120/100 BPM sentetik kaynaklarda 1,20× WSOLA'nın efektif 120/120 BPM eşleşmesini kabul ettiğini; stretch uygulanmadığında, yanlış oranda veya geçersiz oranda güvenli fallback'in korunduğunu test ediyor. Ek UI regresyonu, Sinematik önerinin gerçek seçici fonksiyonunun WSOLA oranını hizalama motoruna aktardığını doğruluyor.
+- Bu değişiklik beat-phase hizalamasını tempo dönüşümünden sonra doğru drift birimleriyle değerlendirir; downbeat/phrase detection veya sample-accurate senkron değildir. Fiziksel iPhone Safari ve kullanım hakkı bulunan gerçek iki parçayla kulak/tempo-drift testi hâlâ gereklidir.
+- Sonraki işler: gerçek parçalarla üç önerinin ayrı WAV ve önizleme kalite karşılaştırması; gerçek downbeat/phrase seçimi; uzun süreli iPhone bellek/çıkış testi; gerçek SMTP ve üretim dağıtımı. PR #1 taslak ve Issue #2 açık tutulur; main değiştirilmez.
