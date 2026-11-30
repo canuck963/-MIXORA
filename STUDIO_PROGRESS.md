@@ -377,3 +377,13 @@ Bu PR kod incelemesine hazırdır; canlı dağıtım ve genel üretim hazırlı�
 - İlk push CI [#46448451286](https://github.com/canuck963/-MIXORA/actions/runs/46448451286) Node aşamasında 91/93 testte durdu. İki test altyapısı/analiz sınırı bulundu: B kesiti tam ilk vuruş zamanında başladığında onset dedektörü analiz penceresinin 0. frame'indeki saldırıyı önceki frame olmadığı için tepe olarak kaydetmiyordu; yeni seçici entegrasyon fixture'ı da AudioBuffer.duration alanını sağlamıyordu.
 - alignOverlayPair artık seçili A/B kesitlerinin 0,5 saniyelik öncesini analiz bağlamına ekliyor; gerçek klip başlangıcını yine aynı hedef olarak kullanıyor. Böylece kesit tam vuruşta başlasa da başlangıç onset'i gözlenebiliyor. Entegrasyon fixture'larına 12 saniyelik duration eklendi.
 - İlk başarısız workflow korunmuştur; düzeltilmiş commit için tüm CI tekrar çalıştırılacak. Node dışındaki syntax/Python/browser adımları ilk çalışmada test adımı başarısız olduğu için atlandı.
+
+
+### Nihai CI doğrulaması — 30 Kasım 2026, WSOLA-aware Sinematik overlay
+
+- Düzeltilmiş kod/test commit'i 8874e63 için push CI [#46448756626](https://github.com/canuck963/-MIXORA/actions/runs/46448756626) ve PR CI [#46448771186](https://github.com/canuck963/-MIXORA/actions/runs/46448771186) **başarılı**.
+- Her iki workflow'da Node **93/93**, JavaScript/HTML syntax başarılı, Python **13/13**, Playwright Chromium ve WebKit mobil akışları başarılı.
+- Yeni regresyonlar: A=120/B=100 BPM kaynaklarda 1,20× WSOLA sonrası efektif 120/120 BPM overlay drift kabulü; stretch yok/yanlış oran/geçersiz oran için güvenli fallback; klip başlangıcındaki beat onset'inin pre-roll ile bulunması; Sinematik önerinin gerçek seçici fonksiyonundan WSOLA oranının aktarılması.
+- Tarayıcı testlerinde mevcut üç öneri önizlemesi, WAV export, proje kaydetme/geri yükleme, cihaz kütüphanesi, hesap/yayın/beğeni/yorum ve eski live DJ deck akışları da Chromium + WebKit üzerinde PASS.
+- İlk deneme [#46448451286](https://github.com/canuck963/-MIXORA/actions/runs/46448451286) 91/93 testte iki hata gösterdi. Pre-roll sınır-onset düzeltmesi ve eksik AudioBuffer.duration test fixture düzeltmesinden sonra tüm testler geçti. Başarısız ilk deneme korunmuştur.
+- Bu otomatik CI gerçek iki şarkıyla öznel miks kalitesi/tempo drift, fiziksel iPhone Safari, downbeat/phrase tespiti, gerçek SMTP veya canlı dağıtım doğrulaması değildir.
