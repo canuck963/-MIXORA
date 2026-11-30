@@ -228,8 +228,11 @@ function alignOverlayPair(aBuffer, aStart, aEnd, bBuffer, bStart, bEnd, delay, m
       delay < 0 || delay >= aEnd - aStart || maxDriftSeconds < 0.02 || maxDriftSeconds > 0.5 ||
       bStretchRate < 0.8 || bStretchRate > 1.25) return null;
 
-  const a = analyzeTempo(aBuffer, aStart, aEnd);
-  const b = analyzeTempo(bBuffer, bStart, bEnd);
+  // Include a short pre-roll so an onset exactly at the selected clip start
+  // is not lost as frame zero by the attack detector.
+  const context = 0.5;
+  const a = analyzeTempo(aBuffer, Math.max(0, aStart - context), aEnd);
+  const b = analyzeTempo(bBuffer, Math.max(0, bStart - context), bEnd);
   if (!a || !b || a.ambiguous || b.ambiguous) return null;
 
   function nearestBeat(analysis, target) {

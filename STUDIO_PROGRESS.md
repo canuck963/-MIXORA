@@ -370,3 +370,10 @@ Bu PR kod incelemesine hazırdır; canlı dağıtım ve genel üretim hazırlı�
 - tests/tempo-match.test.cjs: 120/100 BPM sentetik kaynaklarda 1,20× WSOLA'nın efektif 120/120 BPM eşleşmesini kabul ettiğini; stretch uygulanmadığında, yanlış oranda veya geçersiz oranda güvenli fallback'in korunduğunu test ediyor. Ek UI regresyonu, Sinematik önerinin gerçek seçici fonksiyonunun WSOLA oranını hizalama motoruna aktardığını doğruluyor.
 - Bu değişiklik beat-phase hizalamasını tempo dönüşümünden sonra doğru drift birimleriyle değerlendirir; downbeat/phrase detection veya sample-accurate senkron değildir. Fiziksel iPhone Safari ve kullanım hakkı bulunan gerçek iki parçayla kulak/tempo-drift testi hâlâ gereklidir.
 - Sonraki işler: gerçek parçalarla üç önerinin ayrı WAV ve önizleme kalite karşılaştırması; gerçek downbeat/phrase seçimi; uzun süreli iPhone bellek/çıkış testi; gerçek SMTP ve üretim dağıtımı. PR #1 taslak ve Issue #2 açık tutulur; main değiştirilmez.
+
+
+### 30 Kasım — İlk WSOLA overlay test CI bulgusu ve sınır-onset düzeltmesi
+
+- İlk push CI [#46448451286](https://github.com/canuck963/-MIXORA/actions/runs/46448451286) Node aşamasında 91/93 testte durdu. İki test altyapısı/analiz sınırı bulundu: B kesiti tam ilk vuruş zamanında başladığında onset dedektörü analiz penceresinin 0. frame'indeki saldırıyı önceki frame olmadığı için tepe olarak kaydetmiyordu; yeni seçici entegrasyon fixture'ı da AudioBuffer.duration alanını sağlamıyordu.
+- alignOverlayPair artık seçili A/B kesitlerinin 0,5 saniyelik öncesini analiz bağlamına ekliyor; gerçek klip başlangıcını yine aynı hedef olarak kullanıyor. Böylece kesit tam vuruşta başlasa da başlangıç onset'i gözlenebiliyor. Entegrasyon fixture'larına 12 saniyelik duration eklendi.
+- İlk başarısız workflow korunmuştur; düzeltilmiş commit için tüm CI tekrar çalıştırılacak. Node dışındaki syntax/Python/browser adımları ilk çalışmada test adımı başarısız olduğu için atlandı.

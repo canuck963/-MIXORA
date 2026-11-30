@@ -337,7 +337,8 @@ test('cinematic suggestion passes its applied WSOLA rate into overlay alignment'
   const fs=require('node:fs'),vm=require('node:vm');
   const source=fs.readFileSync('assets/studio.js','utf8');
   const select=source.slice(source.indexOf('function selectedSuggestion'),source.indexOf('for(let i=0;i<3;i++)'));
-  const a=pulseBuffer(48000,120),b=pulseBuffer(48000,100);
+  const a={...pulseBuffer(48000,120),duration:12};
+  const b={...pulseBuffer(48000,100),duration:12};
   const values={startA:0,endA:12,startB:1,endB:12};
   const scope=vm.createContext({
     tracks:{A:{buffer:a},B:{buffer:b}},
