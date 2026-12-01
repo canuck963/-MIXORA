@@ -372,10 +372,11 @@ test('emotional transition fade is converted from B source time to WSOLA output 
   const source=fs.readFileSync('assets/studio.js','utf8');
   const select=source.slice(source.indexOf('function selectedSuggestion'),source.indexOf('for(let i=0;i<3;i++)'));
   const buffer=emotionalRampBuffer();
+  const values={startA:0,endA:12,startB:0,endB:12};
   for(const rate of [0.8,1,1.2]){
     const scope=vm.createContext({
       tracks:{A:{buffer},B:{buffer}},
-      $:id=>({value:0}),
+      $:id=>({value:values[id]}),
       MixCore:{suggestions},
       MixoraWsola:{MAX_DURATION_SECONDS:30},
       appliedTempoRate:rate,
