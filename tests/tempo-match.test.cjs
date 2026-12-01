@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {analyzeTempo,estimateTempo,tempoMatch,snapRangeToBeats,energeticDropEntry,alignOverlayPair}=require('../assets/tempo.js');
-const {suggestions}=require('../assets/mix-core.js');
+const {suggestions,plan}=require('../assets/mix-core.js');
 
 function pulseBuffer(rate,bpm,seconds=12,offbeatStrength=0){
   const length=rate*seconds, left=new Float32Array(length), right=new Float32Array(length);
@@ -40,6 +40,15 @@ function sampleRateEnergyLiftBuffer(rate, frequency=5500) {
   const phase=-Math.PI/2;
   for(let i=Math.round(4*rate);i<length;i++)
     data[i]+=.15*Math.sin(2*Math.PI*frequency*i/rate+phase);
+  return {sampleRate:rate,length,numberOfChannels:1,getChannelData:()=>data,duration:seconds};
+}
+
+function emotionalRampBuffer(rate=48000,seconds=12,riseAt=2.5){
+  const length=rate*seconds,data=new Float32Array(length);
+  for(let i=0;i<length;i++){
+    const time=i/rate,amplitude=time<riseAt?.01:.1;
+    data[i]=amplitude*Math.sin(2*Math.PI*440*time);
+  }
   return {sampleRate:rate,length,numberOfChannels:1,getChannelData:()=>data,duration:seconds};
 }
 
@@ -355,4 +364,29 @@ test('cinematic suggestion passes its applied WSOLA rate into overlay alignment'
   assert.match(cinematic.description,/120\/120 BPM/);
   assert.match(cinematic.description,/B kaynak 100 BPM × 1\.20/);
   assert.doesNotMatch(cinematic.description,/varsayılan giriş korundu/);
+});
+
+
+test('emotional transition fade is converted from B source time to WSOLA output time',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const source=fs.readFileSync('assets/studio.js','utf8');
+  const select=source.slice(source.indexOf('function selectedSuggestion'),source.indexOf('for(let i=0;i<3;i++)'));
+  const buffer=emotionalRampBuffer();
+  for(const rate of [0.8,1,1.2]){
+    const scope=vm.createContext({
+      tracks:{A:{buffer},B:{buffer}},
+      $:id=>({value:0}),
+      MixCore:{suggestions},
+      MixoraWsola:{MAX_DURATION_SECONDS:30},
+      appliedTempoRate:rate,
+      ...require('../assets/tempo.js')
+    });
+    vm.runInContext(select,scope);
+    const emotional=scope.selectedSuggestion(0);
+    assert.ok(Math.abs(emotional.fade-2.5/rate)<.001,
+      'fade must use output seconds at WSOLA rate '+rate);
+    const timeline=plan(emotional.clips,emotional.fade);
+    assert.ok(Math.abs(timeline.items[1].at+emotional.fade-12)<.001,
+      'the B energy rise must meet the end of the A-to-B crossfade at rate '+rate);
+  }
 });

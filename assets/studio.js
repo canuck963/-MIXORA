@@ -62,9 +62,17 @@ function selectedSuggestion(i){
   if(typeof appliedTempoRate!=='undefined'&&appliedTempoRate!==null){for(const clip of suggestion.clips){if(clip.id!=='B')continue;if(clip.end-clip.start>MixoraWsola.MAX_DURATION_SECONDS)suggestion.description+=' B kesiti 30 saniyeyi aştığı için WSOLA tempo eşitlemesi uygulanmadı.';else clip.stretchRate=appliedTempoRate;}}
   if (i === 0) {
     const [a, b] = suggestion.clips;
-    const maxOverlap = Math.min(suggestion.fade, (a.end - a.start) / 2, (b.end - b.start) / 2);
-    const fade = emotionalFade(tracks.B.buffer, b.start, b.end, maxOverlap);
-    if (fade !== null) {
+    const bStretchRate = b.stretchRate ?? 1;
+    const bOutputDuration = (b.end - b.start) / bStretchRate;
+    const maxOutputOverlap = Math.min(
+      suggestion.fade, (a.end - a.start) / 2, bOutputDuration / 2
+    );
+    // emotionalFade measures B's source timeline; MixCore.plan consumes output seconds.
+    const sourceFade = emotionalFade(
+      tracks.B.buffer, b.start, b.end, maxOutputOverlap * bStretchRate
+    );
+    const fade = sourceFade === null ? null : sourceFade / bStretchRate;
+    if (fade !== null && Number.isFinite(fade) && fade > 0) {
       suggestion.fade = fade;
       suggestion.description = 'Geçiş, B bölümünde sesin yükseldiği noktada tamamlanır.';
     }
