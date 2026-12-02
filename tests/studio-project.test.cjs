@@ -112,3 +112,65 @@ test('corrupt saved gain settings are rejected before replacing the working proj
   assert.equal(el('restoreProject').disabled,false);
  }
 });
+
+
+test('failed restore preserves the current WSOLA timeline and controls',async()=>{
+ const {context:c,el}=setup();
+ c.clips[1].stretchRate=1.2;
+ vm.runInContext('appliedTempoRate=1.2;analyzedTempoRate=1.2;window.MixoraTempoStretchRate=1.2;$("clearTempoMatch").disabled=false;',c);
+ c.saved.clips[1].end=12;
+ await el('restoreProject').onclick();
+ assert.equal(c.clips[1].stretchRate,1.2);
+ assert.equal(vm.runInContext('appliedTempoRate',c),1.2);
+ assert.equal(vm.runInContext('analyzedTempoRate',c),1.2);
+ assert.equal(c.window.MixoraTempoStretchRate,1.2);
+ assert.equal(el('clearTempoMatch').disabled,false);
+ assert.match(el('status').textContent,/ses süresini aşıyor/);
+});
+
+test('restore rehydrates a uniform saved B tempo rate into the tempo controls',async()=>{
+ const {context:c,el}=setup();
+ c.saved.clips[1].stretchRate=1.2;
+ await el('restoreProject').onclick();
+ assert.equal(c.clips[1].stretchRate,1.2);
+ assert.equal(vm.runInContext('appliedTempoRate',c),1.2);
+ assert.equal(vm.runInContext('analyzedTempoRate',c),1.2);
+ assert.equal(c.window.MixoraTempoStretchRate,1.2);
+ assert.equal(el('applyTempoMatch').disabled,false);
+ assert.equal(el('clearTempoMatch').disabled,false);
+ assert.match(el('tempoMatchStatus').textContent,/1.20×/);
+});
+
+test('restore keeps mixed per-clip B rates and offers a safe clear action',async()=>{
+ const {context:c,el}=setup();
+ c.saved.clips[1].stretchRate=1.2;
+ c.saved.clips.push({id:'B',start:4,end:7,stretchRate:.9});
+ await el('restoreProject').onclick();
+ assert.equal(c.clips[1].stretchRate,1.2);
+ assert.equal(c.clips[2].stretchRate,.9);
+ assert.equal(vm.runInContext('appliedTempoRate',c),null);
+ assert.equal(el('applyTempoMatch').disabled,true);
+ assert.equal(el('clearTempoMatch').disabled,false);
+ assert.match(el('tempoMatchStatus').textContent,/oranları farklı/);
+ el('clearTempoMatch').onclick();
+ assert.equal(c.clips[1].stretchRate,undefined);
+ assert.equal(c.clips[2].stretchRate,undefined);
+ assert.equal(el('clearTempoMatch').disabled,true);
+});
+
+test('restore aborts if tempo analysis changes while storage is being read',async()=>{
+ const {context:c,el}=setup(),gate=deferred();
+ c.clips[1].stretchRate=1.2;
+ vm.runInContext('appliedTempoRate=1.2;analyzedTempoRate=1.2;window.MixoraTempoStretchRate=1.2;',c);
+ vm.runInContext('latestProject=()=>globalThis.restoreGate',c);
+ c.restoreGate=gate.promise;
+ const restoring=el('restoreProject').onclick();
+ vm.runInContext('analyzedTempoRate=1.1;',c);
+ gate.resolve(c.saved);
+ await restoring;
+ assert.equal(c.tracks.A.file.name,'A.wav');
+ assert.equal(c.clips[1].stretchRate,1.2);
+ assert.equal(vm.runInContext('appliedTempoRate',c),1.2);
+ assert.equal(vm.runInContext('analyzedTempoRate',c),1.1);
+ assert.match(el('status').textContent,/düzenleme veya dosya seçimi değişti/);
+});

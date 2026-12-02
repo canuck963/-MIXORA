@@ -132,7 +132,30 @@ async function latestProject(){const db=await openDB('mixora-studio','projects')
 async function busy(id,fn){const button=$(id);if(button.disabled)return;button.disabled=true;try{await fn();}catch(e){note('İşlem tamamlanamadı: '+e.message);}finally{button.disabled=false;}}
 function editorState(){
   return JSON.stringify({clips,fade:$('fade').value,name:$('projectName').value,
-    ranges:['A','B'].map(id=>[$('start'+id).value,$('end'+id).value])});
+    ranges:['A','B'].map(id=>[$('start'+id).value,$('end'+id).value]),
+    tempo:{analyzed:analyzedTempoRate,applied:appliedTempoRate}});
+}
+function restoreTempoMatchState(restoredClips){
+  const bClips=restoredClips.filter(clip=>clip.id==='B');
+  const rates=bClips.map(clip=>clip.stretchRate??1);
+  const changed=rates.some(rate=>Math.abs(rate-1)>=.005);
+  const uniform=rates.length>0&&rates.every(rate=>Math.abs(rate-rates[0])<1e-6);
+  if(!changed){
+    analyzedTempoRate=null;appliedTempoRate=null;window.MixoraTempoStretchRate=null;
+    $('applyTempoMatch').disabled=true;$('clearTempoMatch').disabled=true;
+    $('tempoMatchStatus').textContent='Kaydedilmiş projede WSOLA tempo eşitlemesi yok.';
+    return;
+  }
+  $('clearTempoMatch').disabled=false;
+  if(uniform){
+    analyzedTempoRate=rates[0];appliedTempoRate=rates[0];window.MixoraTempoStretchRate=rates[0];
+    $('applyTempoMatch').disabled=false;
+    $('tempoMatchStatus').textContent='Kaydedilmiş projedeki B kesitleri '+appliedTempoRate.toFixed(2)+'× tempo eşitlemesiyle korunuyor.';
+    return;
+  }
+  analyzedTempoRate=null;appliedTempoRate=null;window.MixoraTempoStretchRate=null;
+  $('applyTempoMatch').disabled=true;
+  $('tempoMatchStatus').textContent='Kaydedilmiş projede B kesitlerinin tempo oranları farklı. Klip ayarları korundu; yeni öneri için yeniden analiz et veya tüm B oranlarını kaldır.';
 }
 const PROJECT_SOURCE_LIMIT=40*1024*1024;
 const PROJECT_DURATION_LIMIT=420;
@@ -172,7 +195,7 @@ $('saveProject').onclick=()=>busy('saveProject',async()=>{
   await writeDB('mixora-studio','projects',project);note('✓ Kaydet düğmesine bastığın andaki proje ve kaynak sesler bu cihazda saklandı.');
 });
 $('restoreProject').onclick=()=>busy('restoreProject',async()=>{
-  resetTempoMatch('Kaydedilmiş proje açılıyor; projede saklanan tempo ayarı korunacak.');
+  // Keep the current edit and tempo state untouched until the saved project is fully validated.
   // Reserve both sources now, so an older pending upload cannot overwrite a restore.
   const versions={A:++loadVersions.A,B:++loadVersions.B},before=editorState();
   const unchanged=()=>{
@@ -201,7 +224,7 @@ $('restoreProject').onclick=()=>busy('restoreProject',async()=>{
   MixCore.suggestions(next.A.buffer.duration,next.B.buffer.duration,ranges);
   for(const c of project.clips)if(c.end>next[c.id].buffer.duration+.001)throw Error('Proje kesitleri ses süresini aşıyor.');
   unchanged();stop();for(const id of ['A','B']){tracks[id]=next[id];$('file'+id).value='';$('name'+id).textContent=next[id].file.name;$('start'+id).value=ranges[id].start;$('end'+id).value=ranges[id].end;draw(id);}
-  clips.splice(0,clips.length,...project.clips);$('fade').value=project.fade;$('fade').dispatchEvent(new Event('input'));$('projectName').value=project.name;render();note('✓ Proje açıldı.');
+  clips.splice(0,clips.length,...project.clips);$('fade').value=project.fade;$('fade').dispatchEvent(new Event('input'));$('projectName').value=project.name;render();restoreTempoMatchState(clips);note('✓ Proje açıldı.');
 });
 $('saveLocalMix').onclick=()=>busy('saveLocalMix',async()=>{
   if(!clips.length)throw Error('Önce çizelge oluştur.');
