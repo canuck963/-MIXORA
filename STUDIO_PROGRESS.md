@@ -409,3 +409,12 @@ Kod incelemesinde proje geri yükleme akışında bir durum tutarsızlığı bul
 - Bu CI gerçek iki şarkıyla dinleme/öznel miks kalitesi, fiziksel iPhone Safari veya canlı SMTP/üretim dağıtımı değildir. Yerel git clone bu çalışma ortamında DNS nedeniyle başarısız olduğundan tam paket GitHub Actions üzerinde yürütüldü.
 
 Sonraki somut işler: gerçek ve kullanım hakkı bulunan iki parçayla üç önerinin ayrı zaman çizelgesi ve WAV/önizleme çıktısını dinleyerek karşılaştır; fiziksel iPhone Safari'de proje aç/kapat ve WSOLA panelini doğrula; downbeat/phrase detection ve gerçek SMTP/üretim dağıtımını ayrı kabul testleriyle tamamla. PR #1 taslak ve Issue #2 açık kalır; main değiştirilmedi.
+
+## 3 Aralık 2026 — Yerel remix render belleği için iPhone sınırı
+
+Kod incelemesinde cihaz kütüphanesine kaydetme akışının yalnızca 5 dakika süre sınırı koyduğu, ancak 44,1 kHz stereo OfflineAudioContext'in PCM float tamponunu ayırmadan önce boyutunu sınırlamadığı görüldü. Beş dakikalık render yaklaşık 100 MiB decoded AudioBuffer gerektirebilir; WAV ve geçici nesnelerle iPhone Safari'de bellek baskısı yaratır.
+
+- `assets/studio.js`: Render başlamadan önce tahmini stereo Float32 AudioBuffer belleği hesaplanır; 24 MiB üzerindeki işler reddedilir. Bu kontrol OfflineAudioContext oluşturulmadan önce çalışır; mevcut proje ve kaynaklar değiştirilmez.
+- `tests/studio-project.test.cjs`: 24 MiB sınırını aşan yerel remix'in OfflineAudioContext başlatmadığını, kayıt yazmadığını ve butonu yeniden etkinleştirdiğini doğrulayan regresyon eklendi.
+- Fiziksel iPhone testi yapılmadı; 24 MiB uygulama tarafı tahmini tampon bütçesidir, cihazın toplam boş belleğini ölçmez.
+- Sonraki işler: izinli gerçek parçalarla üç ayrı öneri/WAV dinleme karşılaştırması, fiziksel iPhone Safari testi, gerçek downbeat/phrase tespiti, SMTP ve üretim dağıtımı. PR #1 taslak ve Issue #2 açık kalır; `main` değiştirilmedi.

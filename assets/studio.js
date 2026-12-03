@@ -228,7 +228,7 @@ $('restoreProject').onclick=()=>busy('restoreProject',async()=>{
 });
 $('saveLocalMix').onclick=()=>busy('saveLocalMix',async()=>{
   if(!clips.length)throw Error('Önce çizelge oluştur.');
-  const length=plan(clips).length;if(length>300)throw Error('Cihaz kütüphanesi için en fazla 5 dakika seç.');
+  const length=plan(clips).length;const estimatedFrames=Math.ceil((length+.2)*44100);const estimatedBufferBytes=estimatedFrames*2*Float32Array.BYTES_PER_ELEMENT;if(!Number.isSafeInteger(estimatedBufferBytes)||estimatedBufferBytes>24*1024*1024)throw Error('iPhone bellek güvenliği için cihaz kütüphanesine kaydedilen miksin işlenmiş ses tamponu 24 MiB sınırını aşamaz. Daha kısa kesit seç.');
   const title=$('projectName').value||'Yeni remix';
   note('Ses hazırlanıyor…');const engine=new OfflineAudioContext(2,Math.ceil((length+.2)*44100),44100);const prepared=await prepareStretchedBuffers(clips,engine);schedule(clips,engine,0,undefined,prepared);
   const rendered=await engine.startRendering();
