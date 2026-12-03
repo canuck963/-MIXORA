@@ -178,7 +178,7 @@ test('restore aborts if tempo analysis changes while storage is being read',asyn
 
 test('local remix refuses a render that would exceed the 24 MiB decoded-buffer budget',async()=>{
  const {context:c,el}=setup();let renderCalls=0;
- c.plan=()=>({length:70});
+ c.plan=()=>({length:75});
  c.OfflineAudioContext=class{constructor(){renderCalls++;}startRendering(){throw Error('must not render');}};
  await el('saveLocalMix').onclick();
  assert.equal(renderCalls,0);
