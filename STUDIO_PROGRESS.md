@@ -418,3 +418,12 @@ Kod incelemesinde cihaz kütüphanesine kaydetme akışının yalnızca 5 dakika
 - `tests/studio-project.test.cjs`: 24 MiB sınırını aşan yerel remix'in OfflineAudioContext başlatmadığını, kayıt yazmadığını ve butonu yeniden etkinleştirdiğini doğrulayan regresyon eklendi.
 - Fiziksel iPhone testi yapılmadı; 24 MiB uygulama tarafı tahmini tampon bütçesidir, cihazın toplam boş belleğini ölçmez.
 - Sonraki işler: izinli gerçek parçalarla üç ayrı öneri/WAV dinleme karşılaştırması, fiziksel iPhone Safari testi, gerçek downbeat/phrase tespiti, SMTP ve üretim dağıtımı. PR #1 taslak ve Issue #2 açık kalır; `main` değiştirilmedi.
+
+
+## 4 Aralık 2026 — Yerel proje kaydında depolama ön kontrolü
+- `saveProject` artık iki kaynak dosyanın toplam boyutunu, varsa Storage Estimate API'nin bildirdiği kullanılabilir kota ile karşılaştırır; 2 MiB güvenlik payı bırakır.
+- Tarayıcı bu API'yi sunmuyorsa veya güvenilir kota verisi döndürmüyorsa eski davranış korunur; desteklenmeyen ortamda kayıt engellenmez.
+- Kota yetersizse hiçbir ses dosyasının `arrayBuffer()` çağrısı yapılmadan kayıt durur; mevcut proje ve kaynaklar korunur.
+- Yeni regresyon testi, kota yetersizliğinde kaynak okumalarının başlamadığını ve düğmenin tekrar kullanılabildiğini doğrular.
+- Bu geliştirme yalnızca yerel IndexedDB proje kaydını kapsar; WAV render kotası ve topluluk sunucusundaki hesap depolama kotası ayrı sınırlardır.
+- Doğrulama: GitHub Actions sonucu bu commit için ayrıca izlenmeli; fiziksel iPhone Safari depolama davranışı henüz doğrulanmadı.
