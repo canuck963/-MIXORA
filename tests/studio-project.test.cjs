@@ -186,3 +186,15 @@ test('local remix refuses a render that would exceed the 24 MiB decoded-buffer b
  assert.match(el('status').textContent,/24 MiB/);
  assert.equal(el('saveLocalMix').disabled,false);
 });
+
+
+test('save checks available browser storage before reading source audio',async()=>{
+ const {context:c,el}=setup();let reads=0;
+ for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+ c.navigator={storage:{estimate:async()=>({quota:100*1024*1024,usage:99*1024*1024})}};
+ await el('saveProject').onclick();
+ assert.equal(reads,0,'storage rejection must happen before copying either source');
+ assert.equal(c.written,undefined);
+ assert.match(el('status').textContent,/yeterli depolama alanı/);
+ assert.equal(el('saveProject').disabled,false);
+});
