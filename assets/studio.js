@@ -128,6 +128,15 @@ async function prepareStretchedBuffers(list,context,signal){
  for(const clip of list){if(signal?.aborted){const error=new Error('WSOLA işlemi iptal edildi.');error.name='AbortError';throw error;}const rate=clip.stretchRate??1;if(Math.abs(rate-1)<.005)continue;const track=tracks[clip.id];if(!track?.buffer)throw Error(clip.id+' kaynak sesi bulunamadı.');if(clip.end-clip.start>MixoraWsola.MAX_DURATION_SECONDS)throw Error('WSOLA tempo eşitlemesi en fazla 30 saniyelik kesitlerde kullanılabilir.');prepared.set(clip,await MixoraWsola.stretchAudioBufferAsync(track.buffer,clip.start,clip.end,rate,context,{signal}));}
  return prepared;
 }
+async function ensureProjectStorageBudget(sources){
+ const estimateStorage=globalThis.navigator?.storage?.estimate;
+ if(typeof estimateStorage!=='function')return;
+ const estimate=await estimateStorage.call(globalThis.navigator.storage);
+ if(!Number.isFinite(estimate?.quota)||!Number.isFinite(estimate?.usage))return;
+ const required=Object.values(sources).reduce((total,file)=>total+file.size,0)+2*1024*1024;
+ const available=Math.max(0,estimate.quota-estimate.usage);
+ if(required>available)throw Error('Bu cihazda proje için yeterli depolama alanı görünmüyor. En az '+Math.ceil(required/1024/1024)+' MB boş alan gerekli; daha küçük dosyalar seç veya cihazında yer aç.');
+}
 async function latestProject(){const db=await openDB('mixora-studio','projects');try{return await new Promise((resolve,reject)=>{const r=db.transaction('projects').objectStore('projects').get('latest');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}finally{db.close();}}
 async function busy(id,fn){const button=$(id);if(button.disabled)return;button.disabled=true;try{await fn();}catch(e){note('İşlem tamamlanamadı: '+e.message);}finally{button.disabled=false;}}
 function editorState(){
@@ -185,6 +194,7 @@ $('saveProject').onclick=()=>busy('saveProject',async()=>{
   for(const id of ['A','B'])project.ranges[id]={start:Number($('start'+id).value),end:Number($('end'+id).value)};
   MixCore.plan(project.clips,project.fade);
   validateProjectForSave(project,sources,sourceTracks);
+  await ensureProjectStorageBudget(sources);
   MixCore.suggestions(sourceTracks.A.buffer.duration,sourceTracks.B.buffer.duration,project.ranges);
   for(const id of ['A','B']){
     const file=sources[id],bytes=await file.arrayBuffer();
