@@ -129,12 +129,20 @@ async function prepareStretchedBuffers(list,context,signal){
  return prepared;
 }
 async function ensureProjectStorageBudget(sources){
- const estimateStorage=globalThis.navigator?.storage?.estimate;
+ const storage=globalThis.navigator?.storage;
+ const estimateStorage=storage?.estimate;
  if(typeof estimateStorage!=='function')return;
- const estimate=await estimateStorage.call(globalThis.navigator.storage);
- if(!Number.isFinite(estimate?.quota)||!Number.isFinite(estimate?.usage))return;
+ let estimate;
+ try{estimate=await estimateStorage.call(storage);}
+ catch(_error){
+  // Storage Estimate is advisory. A rejected/blocked estimate must not make
+  // otherwise valid local saves impossible; IndexedDB remains the final check.
+  return;
+ }
+ if(!Number.isFinite(estimate?.quota)||!Number.isFinite(estimate?.usage)||
+    estimate.quota<=0||estimate.usage<0||estimate.usage>estimate.quota)return;
  const required=Object.values(sources).reduce((total,file)=>total+file.size,0)+2*1024*1024;
- const available=Math.max(0,estimate.quota-estimate.usage);
+ const available=estimate.quota-estimate.usage;
  if(required>available)throw Error('Bu cihazda proje için yeterli depolama alanı görünmüyor. En az '+Math.ceil(required/1024/1024)+' MB boş alan gerekli; daha küçük dosyalar seç veya cihazında yer aç.');
 }
 async function latestProject(){const db=await openDB('mixora-studio','projects');try{return await new Promise((resolve,reject)=>{const r=db.transaction('projects').objectStore('projects').get('latest');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}finally{db.close();}}
