@@ -198,3 +198,26 @@ test('save checks available browser storage before reading source audio',async()
  assert.match(el('status').textContent,/yeterli depolama alanı/);
  assert.equal(el('saveProject').disabled,false);
 });
+
+
+test('save continues when the optional storage estimate API rejects',async()=>{
+ const {context:c,el}=setup();let reads=0;
+ for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+ c.navigator={storage:{estimate:async()=>{throw Error('estimate unavailable');}}};
+ await el('saveProject').onclick();
+ assert.equal(reads,2);
+ assert.equal(c.written.name,'Original');
+ assert.equal(el('saveProject').disabled,false);
+});
+
+test('save ignores inconsistent storage estimates and lets IndexedDB decide',async()=>{
+ for(const estimate of [{quota:0,usage:0},{quota:10,usage:20},{quota:100,usage:-1},{quota:NaN,usage:0}]){
+  const {context:c,el}=setup();let reads=0;
+  for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+  c.navigator={storage:{estimate:async()=>estimate}};
+  await el('saveProject').onclick();
+  assert.equal(reads,2);
+  assert.equal(c.written.name,'Original');
+  assert.equal(el('saveProject').disabled,false);
+ }
+});
