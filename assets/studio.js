@@ -129,14 +129,18 @@ async function prepareStretchedBuffers(list,context,signal){
  return prepared;
 }
 async function ensureProjectStorageBudget(sources){
- const storage=globalThis.navigator?.storage;
- const estimateStorage=storage?.estimate;
+ let storage,estimateStorage;
+ try{
+  // Some privacy modes expose StorageManager through throwing accessors.
+  // This preflight is advisory, so accessor failures must not block saving.
+  storage=globalThis.navigator?.storage;
+  estimateStorage=storage?.estimate;
+ }catch(_error){return;}
  if(typeof estimateStorage!=='function')return;
  let estimate;
  try{estimate=await estimateStorage.call(storage);}
  catch(_error){
-  // Storage Estimate is advisory. A rejected/blocked estimate must not make
-  // otherwise valid local saves impossible; IndexedDB remains the final check.
+  // Storage Estimate is advisory. IndexedDB remains the final quota check.
   return;
  }
  if(!Number.isFinite(estimate?.quota)||!Number.isFinite(estimate?.usage)||

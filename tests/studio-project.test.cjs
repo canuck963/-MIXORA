@@ -221,3 +221,14 @@ test('save ignores inconsistent storage estimates and lets IndexedDB decide',asy
   assert.equal(el('saveProject').disabled,false);
  }
 });
+
+
+test('save continues when the optional storage accessor itself throws',async()=>{
+ const {context:c,el}=setup();let reads=0;
+ for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+ Object.defineProperty(c,'navigator',{configurable:true,get(){throw Error('storage blocked by privacy mode');}});
+ await el('saveProject').onclick();
+ assert.equal(reads,2);
+ assert.equal(c.written.name,'Original');
+ assert.equal(el('saveProject').disabled,false);
+});

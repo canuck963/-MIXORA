@@ -436,3 +436,11 @@ Kod incelemesinde cihaz kütüphanesine kaydetme akışının yalnızca 5 dakika
 - Kod: https://github.com/canuck963/-MIXORA/commit/34975519f107e5cad306672302a20793159d385e. Test: https://github.com/canuck963/-MIXORA/commit/42e3cfd8b0ae27ec73d10f497e81cc728ffb3a2e.
 - Bu commit için CI sonucu henüz alınmadı; GitHub Actions Node, syntax, Python, Chromium ve WebKit kontrolleri tamamlanmadan başarılı kabul edilmeyecek.
 - Fiziksel iPhone Safari'de gerçek kota davranışı, iki izinli gerçek ses dosyasıyla kaydet/aç, üç önerinin ayrı WAV/önizleme dinleme karşılaştırması, downbeat/phrase detection, gerçek SMTP ve üretim dağıtımı açık kalır. PR #1 taslak ve Issue #2 açık; PR #8/#9 dışındaki dallara ve main'e yazılmadı.
+
+
+## 6 Aralık 2026 — Storage API erişimcisi hata toleransı
+- Ek incelemede navigator.storage veya storage.estimate özelliğinin kendisinin getter üzerinden hata fırlatabileceği görüldü (yalnızca Promise reddi değil). Gizlilik/kısıtlı tarayıcı ortamlarında bu senaryo isteğe bağlı ön kontrolü kaydı durdurarak bozabilirdi.
+- ensureProjectStorageBudget() artık StorageManager/estimate özelliğine erişimi de try/catch içinde yapar. Erişimci hatasında ön kontrol atlanır; IndexedDB yazımı nihai kota kontrolü olarak kalır. Geçerli düşük kota tahmini hâlâ dosyalar okunmadan kaydı durdurur.
+- Yeni regresyon testi, navigator erişimcisinin hata fırlattığı ortamda her iki kaynak dosyasının okunup projenin kaydedilebildiğini doğrular.
+- CI bu commit sonrasında izlenecek; başarılı olduğu varsayılmayacak. Fiziksel iPhone Safari ve gerçek dosya testi hâlâ gerekli.
+- Sonraki işler: iPhone Safari kota/kaydet/aç testi; gerçek iki parçayla üç farklı remix ve WAV karşılaştırması; downbeat/phrase tespiti; gerçek SMTP ve üretim dağıtımı. PR #1 taslak, Issue #2 açık; main değiştirilmedi.
