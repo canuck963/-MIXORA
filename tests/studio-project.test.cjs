@@ -186,3 +186,49 @@ test('local remix refuses a render that would exceed the 24 MiB decoded-buffer b
  assert.match(el('status').textContent,/24 MiB/);
  assert.equal(el('saveLocalMix').disabled,false);
 });
+
+
+test('save checks available browser storage before reading source audio',async()=>{
+ const {context:c,el}=setup();let reads=0;
+ for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+ c.navigator={storage:{estimate:async()=>({quota:100*1024*1024,usage:99*1024*1024})}};
+ await el('saveProject').onclick();
+ assert.equal(reads,0,'storage rejection must happen before copying either source');
+ assert.equal(c.written,undefined);
+ assert.match(el('status').textContent,/yeterli depolama alanı/);
+ assert.equal(el('saveProject').disabled,false);
+});
+
+
+test('save continues when the optional storage estimate API rejects',async()=>{
+ const {context:c,el}=setup();let reads=0;
+ for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+ c.navigator={storage:{estimate:async()=>{throw Error('estimate unavailable');}}};
+ await el('saveProject').onclick();
+ assert.equal(reads,2);
+ assert.equal(c.written.name,'Original');
+ assert.equal(el('saveProject').disabled,false);
+});
+
+test('save ignores inconsistent storage estimates and lets IndexedDB decide',async()=>{
+ for(const estimate of [{quota:0,usage:0},{quota:10,usage:20},{quota:100,usage:-1},{quota:NaN,usage:0}]){
+  const {context:c,el}=setup();let reads=0;
+  for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+  c.navigator={storage:{estimate:async()=>estimate}};
+  await el('saveProject').onclick();
+  assert.equal(reads,2);
+  assert.equal(c.written.name,'Original');
+  assert.equal(el('saveProject').disabled,false);
+ }
+});
+
+
+test('save continues when the optional storage accessor itself throws',async()=>{
+ const {context:c,el}=setup();let reads=0;
+ for(const id of ['A','B'])c.tracks[id].file.arrayBuffer=async()=>{reads++;return new ArrayBuffer(5);};
+ Object.defineProperty(c,'navigator',{configurable:true,get(){throw Error('storage blocked by privacy mode');}});
+ await el('saveProject').onclick();
+ assert.equal(reads,2);
+ assert.equal(c.written.name,'Original');
+ assert.equal(el('saveProject').disabled,false);
+});

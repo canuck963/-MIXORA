@@ -418,3 +418,29 @@ Kod incelemesinde cihaz kütüphanesine kaydetme akışının yalnızca 5 dakika
 - `tests/studio-project.test.cjs`: 24 MiB sınırını aşan yerel remix'in OfflineAudioContext başlatmadığını, kayıt yazmadığını ve butonu yeniden etkinleştirdiğini doğrulayan regresyon eklendi.
 - Fiziksel iPhone testi yapılmadı; 24 MiB uygulama tarafı tahmini tampon bütçesidir, cihazın toplam boş belleğini ölçmez.
 - Sonraki işler: izinli gerçek parçalarla üç ayrı öneri/WAV dinleme karşılaştırması, fiziksel iPhone Safari testi, gerçek downbeat/phrase tespiti, SMTP ve üretim dağıtımı. PR #1 taslak ve Issue #2 açık kalır; `main` değiştirilmedi.
+
+
+## 4 Aralık 2026 — Yerel proje kaydında depolama ön kontrolü
+- `saveProject` artık iki kaynak dosyanın toplam boyutunu, varsa Storage Estimate API'nin bildirdiği kullanılabilir kota ile karşılaştırır; 2 MiB güvenlik payı bırakır.
+- Tarayıcı bu API'yi sunmuyorsa veya güvenilir kota verisi döndürmüyorsa eski davranış korunur; desteklenmeyen ortamda kayıt engellenmez.
+- Kota yetersizse hiçbir ses dosyasının `arrayBuffer()` çağrısı yapılmadan kayıt durur; mevcut proje ve kaynaklar korunur.
+- Yeni regresyon testi, kota yetersizliğinde kaynak okumalarının başlamadığını ve düğmenin tekrar kullanılabildiğini doğrular.
+- Bu geliştirme yalnızca yerel IndexedDB proje kaydını kapsar; WAV render kotası ve topluluk sunucusundaki hesap depolama kotası ayrı sınırlardır.
+- Doğrulama: GitHub Actions sonucu bu commit için ayrıca izlenmeli; fiziksel iPhone Safari depolama davranışı henüz doğrulanmadı.
+
+
+## 5 Aralık 2026 — Storage Estimate API hata toleransı
+- İnceleme sırasında navigator.storage.estimate() çağrısının reddedilmesi halinde saveProject akışının tüm yerel kayıt işlemini durdurduğu görüldü. API isteğe bağlı/tahmini olduğundan bu davranış desteklenmeyen veya kısıtlanan tarayıcılarda gereksiz kayıt engeli oluşturuyordu.
+- ensureProjectStorageBudget() artık estimate çağrısı hata verirse veya quota/usage değerleri geçersiz/tutarsızsa ön kontrolü atlar. Geçerli tahmin yetersiz alan gösteriyorsa kayıt yine kaynak baytları okunmadan durur. IndexedDB yazımı nihai kota kontrolü olmaya devam eder.
+- tests/studio-project.test.cjs içine iki regresyon grubu eklendi: estimate Promise rejection sonrası iki kaynak okunup kaydın sürmesi; sıfır/negatif/tutarsız/NaN tahminlerin ön kontrolü devre dışı bırakması. Mevcut yetersiz-kota testi, geçerli düşük kota halinde erken reddin korunduğunu doğrulamaya devam eder.
+- Kod: https://github.com/canuck963/-MIXORA/commit/34975519f107e5cad306672302a20793159d385e. Test: https://github.com/canuck963/-MIXORA/commit/42e3cfd8b0ae27ec73d10f497e81cc728ffb3a2e.
+- Bu commit için CI sonucu henüz alınmadı; GitHub Actions Node, syntax, Python, Chromium ve WebKit kontrolleri tamamlanmadan başarılı kabul edilmeyecek.
+- Fiziksel iPhone Safari'de gerçek kota davranışı, iki izinli gerçek ses dosyasıyla kaydet/aç, üç önerinin ayrı WAV/önizleme dinleme karşılaştırması, downbeat/phrase detection, gerçek SMTP ve üretim dağıtımı açık kalır. PR #1 taslak ve Issue #2 açık; PR #8/#9 dışındaki dallara ve main'e yazılmadı.
+
+
+## 6 Aralık 2026 — Storage API erişimcisi hata toleransı
+- Ek incelemede navigator.storage veya storage.estimate özelliğinin kendisinin getter üzerinden hata fırlatabileceği görüldü (yalnızca Promise reddi değil). Gizlilik/kısıtlı tarayıcı ortamlarında bu senaryo isteğe bağlı ön kontrolü kaydı durdurarak bozabilirdi.
+- ensureProjectStorageBudget() artık StorageManager/estimate özelliğine erişimi de try/catch içinde yapar. Erişimci hatasında ön kontrol atlanır; IndexedDB yazımı nihai kota kontrolü olarak kalır. Geçerli düşük kota tahmini hâlâ dosyalar okunmadan kaydı durdurur.
+- Yeni regresyon testi, navigator erişimcisinin hata fırlattığı ortamda her iki kaynak dosyasının okunup projenin kaydedilebildiğini doğrular.
+- CI bu commit sonrasında izlenecek; başarılı olduğu varsayılmayacak. Fiziksel iPhone Safari ve gerçek dosya testi hâlâ gerekli.
+- Sonraki işler: iPhone Safari kota/kaydet/aç testi; gerçek iki parçayla üç farklı remix ve WAV karşılaştırması; downbeat/phrase tespiti; gerçek SMTP ve üretim dağıtımı. PR #1 taslak, Issue #2 açık; main değiştirilmedi.
