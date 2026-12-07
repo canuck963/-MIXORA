@@ -21,7 +21,13 @@ function analyzePulse(buffer, start, end) {
   for (let offset = first; offset + frame <= last; offset += frame) {
     let power = 0, count = 0;
     for (const channel of channels) {
-      for (let i = offset; i < offset + frame; i += 4) {
+      // Sample at a rate-normalized density. A fixed `i += 4` changes the
+      // effective analysis bandwidth with the decoded sample rate and can
+      // under/over-weight high-frequency transients on different devices.
+      // Capping each 10 ms frame at ~256 evenly spaced samples keeps the
+      // mobile cost bounded while making the RMS profile rate-independent.
+      const stride = Math.max(1, Math.ceil(frame / 256));
+      for (let i = offset; i < offset + frame; i += stride) {
         power += channel[i] * channel[i];
         count++;
       }
