@@ -444,3 +444,12 @@ Kod incelemesinde cihaz kütüphanesine kaydetme akışının yalnızca 5 dakika
 - Yeni regresyon testi, navigator erişimcisinin hata fırlattığı ortamda her iki kaynak dosyasının okunup projenin kaydedilebildiğini doğrular.
 - CI bu commit sonrasında izlenecek; başarılı olduğu varsayılmayacak. Fiziksel iPhone Safari ve gerçek dosya testi hâlâ gerekli.
 - Sonraki işler: iPhone Safari kota/kaydet/aç testi; gerçek iki parçayla üç farklı remix ve WAV karşılaştırması; downbeat/phrase tespiti; gerçek SMTP ve üretim dağıtımı. PR #1 taslak, Issue #2 açık; main değiştirilmedi.
+
+
+## 7 Aralık 2026 — BPM analizinde örnekleme hızı dengeli RMS örneklemesi
+
+- `assets/tempo.js` içindeki `analyzePulse` RMS zarfı, sabit `i += 4` örnekleme adımından 10 ms pencere başına en fazla yaklaşık 256 eşit aralıklı örnek kullanan sınırlı örneklemeye geçirildi. Önceki sabit stride 44.1/48/96 kHz decode hızlarında farklı analiz yoğunluğu oluşturabiliyordu; yeni adım bu farkı sınırlar ve mobil işlem maliyetini kontrol altında tutar.
+- Yeni `tests/tempo-sampling.test.cjs`, 5.5 kHz sentetik vuruşları 44.1, 48 ve 96 kHz'de karşılaştırır; BPM, güven ve ilk vuruş fazının tutarlılığını denetler.
+- Kod commit: 007b5ad; test commit: bf2b285. Ayrı dal: `codex/tempo-rms-sampling-20261207`, PR #9 dalından türetildi; PR #9 ve PR #8 dosyaları değiştirilmedi.
+- CI henüz yeni test commit'i için sonuç vermedi. Yerel checkout bu çalışma ortamında mevcut olmadığından tam Node/Python/Chromium/WebKit paketi çalıştırılmadı. PR taslak açılarak CI ve kod incelemesi beklemeye alındı.
+- Bu değişiklik BPM/onset analizindeki örnekleme yoğunluğunu dengeler; downbeat/phrase detection, pitch-preserving time-stretch, gerçek şarkı kalitesi veya fiziksel iPhone Safari doğrulaması değildir. Sonraki adımlar: yeni CI'da test eşiklerini doğrula; iki gerçek parçada BPM/beat fazını ölç ve dinle; iPhone Safari'de analiz süresi/belleğini kaydet; üç remix WAV/önizleme plan eşitliğini ayrıca tamamla.
