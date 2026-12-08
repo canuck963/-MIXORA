@@ -453,3 +453,12 @@ Kod incelemesinde cihaz kütüphanesine kaydetme akışının yalnızca 5 dakika
 - Kod commit: 007b5ad; test commit: bf2b285. Ayrı dal: `codex/tempo-rms-sampling-20261207`, PR #9 dalından türetildi; PR #9 ve PR #8 dosyaları değiştirilmedi.
 - CI henüz yeni test commit'i için sonuç vermedi. Yerel checkout bu çalışma ortamında mevcut olmadığından tam Node/Python/Chromium/WebKit paketi çalıştırılmadı. PR taslak açılarak CI ve kod incelemesi beklemeye alındı.
 - Bu değişiklik BPM/onset analizindeki örnekleme yoğunluğunu dengeler; downbeat/phrase detection, pitch-preserving time-stretch, gerçek şarkı kalitesi veya fiziksel iPhone Safari doğrulaması değildir. Sonraki adımlar: yeni CI'da test eşiklerini doğrula; iki gerçek parçada BPM/beat fazını ölç ve dinle; iPhone Safari'de analiz süresi/belleğini kaydet; üç remix WAV/önizleme plan eşitliğini ayrıca tamamla.
+
+## 8 Aralık 2026 — BPM RMS analizinde bozuk örnek toleransı
+
+- `assets/tempo.js` içindeki 10 ms RMS zarfı, decode edilmiş ses örneği NaN/Infinity olduğunda artık bu örneği sayım ve güç toplamına katmıyor. Böylece tek bozuk örnek tüm sonraki frame'lerde `previous` seviyesini NaN yaparak pulse analizini zehirlemiyor. Tamamen geçersiz bir frame sıfır enerji kabul edilir; kalan geçerli örnekler analiz edilmeye devam eder.
+- Örnekleme stride'ı analiz başına bir kez hesaplanır; her kanal/frame için tekrar oluşturulmaz.
+- `tests/tempo-sampling.test.cjs` içine bir RMS frame'inin bozulduğu, ancak kalan 120 BPM sentetik atakların analiz edilebilir kaldığı regresyon eklendi.
+- İlk kod commit'i [8af605d](https://github.com/canuck963/-MIXORA/commit/8af605deb8f6aac7e0e1dc4e16881cb5ee34f5e1); test commit'i [6444401](https://github.com/canuck963/-MIXORA/commit/6444401db23c699879cd58919b31bcc926e2dbaf).
+- Önceki sample-rate değişikliği için push CI #352, #353 ve progress CI #354 başarılıydı. Yeni 8af605d/6444401 commit'leri için yeni CI sonucu henüz doğrulanmadı; yeşil kabul edilmemeli.
+- Kalanlar: yeni CI'da tam Node/syntax/Python/Chromium/WebKit zincirini doğrula; iki kullanım izinli gerçek parçada BPM/beat fazını dinleyerek değerlendir; fiziksel iPhone Safari analiz süresi/bellek testi; gerçek downbeat/phrase tespiti; üç ayrı remix WAV/önizleme kalite karşılaştırması; gerçek SMTP ve üretim dağıtımı.
