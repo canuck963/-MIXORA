@@ -33,3 +33,16 @@ test('pulse RMS uses a sample-rate-normalized bounded sampling density',()=>{
       'first detected beat should remain aligned across sample rates');
   }
 });
+
+test('non-finite samples in one RMS frame do not poison the remaining pulse envelope',()=>{
+  const buffer=highFrequencyPulseBuffer(44100);
+  const damagedStart=Math.round(2.5*buffer.sampleRate);
+  const damagedEnd=damagedStart+Math.round(buffer.sampleRate*.01);
+  buffer.getChannelData().fill(Number.NaN,damagedStart,damagedEnd);
+
+  const result=analyzeTempo(buffer,0,12);
+  assert.ok(result,'valid attacks outside the damaged frame should remain analyzable');
+  assert.equal(result.bpm,120);
+  assert.ok(result.beats.length>=6);
+  assert.ok(result.beats.every(Number.isFinite));
+});
