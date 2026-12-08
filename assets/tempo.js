@@ -18,21 +18,23 @@ function analyzePulse(buffer, start, end) {
   // 44.1/48 kHz mobile decoders without uploading the source file.
   const attacks = [];
   let previous = 0, strongest = 0;
+  // Sample at a rate-normalized density. A fixed `i += 4` changes the
+  // effective analysis bandwidth with the decoded sample rate. Keep the
+  // mobile cost bounded and calculate the stride once per analysis.
+  const stride = Math.max(1, Math.ceil(frame / 256));
   for (let offset = first; offset + frame <= last; offset += frame) {
     let power = 0, count = 0;
     for (const channel of channels) {
-      // Sample at a rate-normalized density. A fixed `i += 4` changes the
-      // effective analysis bandwidth with the decoded sample rate and can
-      // under/over-weight high-frequency transients on different devices.
-      // Capping each 10 ms frame at ~256 evenly spaced samples keeps the
-      // mobile cost bounded while making the RMS profile rate-independent.
-      const stride = Math.max(1, Math.ceil(frame / 256));
       for (let i = offset; i < offset + frame; i += stride) {
-        power += channel[i] * channel[i];
+        const sample = channel[i];
+        // A damaged/non-finite decoded sample must not poison every later
+        // envelope frame through the previous-level accumulator.
+        if (!Number.isFinite(sample)) continue;
+        power += sample * sample;
         count++;
       }
     }
-    const level = Math.sqrt(power / Math.max(1, count));
+    const level = count ? Math.sqrt(power / count) : 0;
     const attack = Math.max(0, level - previous);
     attacks.push(attack);
     strongest = Math.max(strongest, attack);
