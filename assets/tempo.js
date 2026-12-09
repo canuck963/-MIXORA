@@ -29,7 +29,9 @@ function analyzePulse(buffer, start, end) {
         const sample = channel[i];
         // A damaged/non-finite decoded sample must not poison every later
         // envelope frame through the previous-level accumulator.
-        if (!Number.isFinite(sample)) continue;
+        // Decoded Web Audio PCM is normally in [-1, 1]. Allow modest headroom,
+        // but reject corrupt finite magnitudes before squaring can overflow Float64.
+        if (!Number.isFinite(sample) || Math.abs(sample) > 4) continue;
         power += sample * sample;
         count++;
       }
