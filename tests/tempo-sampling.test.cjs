@@ -46,3 +46,16 @@ test('non-finite samples in one RMS frame do not poison the remaining pulse enve
   assert.ok(result.beats.length>=6);
   assert.ok(result.beats.every(Number.isFinite));
 });
+
+test('extreme finite PCM outliers cannot overflow the RMS envelope',()=>{
+  const buffer=highFrequencyPulseBuffer(44100);
+  const damagedStart=Math.round(3.25*buffer.sampleRate);
+  const damagedEnd=damagedStart+Math.round(buffer.sampleRate*.01);
+  buffer.getChannelData().fill(1e30,damagedStart,damagedEnd);
+
+  const result=analyzeTempo(buffer,0,12);
+  assert.ok(result,'valid attacks outside the corrupt frame should remain analyzable');
+  assert.equal(result.bpm,120);
+  assert.ok(result.beats.length>=6);
+  assert.ok(result.beats.every(Number.isFinite));
+});
