@@ -352,7 +352,9 @@ function energeticDropEntry(buffer, start, end) {
       if (!channel || channel.length < to) return null;
       for (let index = from; index < to; index++) {
         const sample = channel[index];
-        if (!Number.isFinite(sample)) return null;
+        // Decoded Web Audio PCM is normalized; reject corrupt finite outliers
+        // before squaring can overflow the Float64 energy prefix.
+        if (!Number.isFinite(sample) || Math.abs(sample) > 4) return null;
         power += sample * sample;
         count++;
       }

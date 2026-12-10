@@ -82,6 +82,11 @@ test('energetic RMS profile is sample-rate invariant and rejects non-finite sour
   invalid.getChannelData(0)[Math.floor(2.25*44100)]=NaN;
   assert.equal(energeticDropEntry(invalid,0,12),null,
     'invalid source samples must use the safe original-entry fallback');
+
+  const overflow=sampleRateEnergyLiftBuffer(44100);
+  overflow.getChannelData(0)[Math.floor(2.25*44100)]=1e30;
+  assert.equal(energeticDropEntry(overflow,0,12),null,
+    'extreme finite samples must not overflow the energy prefix');
 });
 
 test('Energetic suggestion uses the sustained beat-aligned lift while other plans stay independent',()=>{
