@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {analyzeTempo,estimateTempo,tempoMatch,snapRangeToBeats,energeticDropEntry,alignOverlayPair}=require('../assets/tempo.js');
+const {analyzeTempo,estimateTempo,tempoMatch,snapRangeToBeats,energeticDropEntry,alignOverlayPair,emotionalFade}=require('../assets/tempo.js');
 const {suggestions,plan}=require('../assets/mix-core.js');
 
 function pulseBuffer(rate,bpm,seconds=12,offbeatStrength=0){
