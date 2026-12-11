@@ -421,19 +421,34 @@ function energeticDropEntry(buffer, start, end) {
 }
 // End the overlap at a sustained rise after an audible, quieter introduction.
 function emotionalFade(buffer, start, end, maxOverlap) {
+  if (!buffer || !Number.isFinite(buffer.sampleRate) || buffer.sampleRate <= 0 ||
+      !Number.isFinite(buffer.length) || buffer.length <= 0 ||
+      !Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels < 1 ||
+      ![start, end, maxOverlap].every(Number.isFinite) || start < 0 ||
+      end <= start || end > buffer.length / buffer.sampleRate + 0.001 ||
+      maxOverlap <= 0) return null;
   const rate = buffer.sampleRate;
   const channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
     (_, index) => buffer.getChannelData(index));
+  if (!channels.length || channels.some(channel => !channel || channel.length < Math.ceil(end * rate))) return null;
   const levels = [];
   const limit = Math.min(end - start, maxOverlap + 0.5, 5.5);
   for (let block = 0; (block + 1) / 4 <= limit; block++) {
     const first = Math.ceil((start + block / 4) * rate);
     const last = Math.min(buffer.length, Math.ceil((start + (block + 1) / 4) * rate));
-    let power = 0;
+    let power = 0, count = 0;
     for (const channel of channels) {
-      for (let i = first; i < last; i++) power += channel[i] ** 2;
+      for (let i = first; i < last; i++) {
+        const sample = channel[i];
+        // Web Audio PCM is normalized; reject corrupt values before squaring
+        // so one damaged sample cannot turn the transition RMS into Infinity.
+        if (!Number.isFinite(sample) || Math.abs(sample) > 4) return null;
+        power += sample * sample;
+        count++;
+      }
     }
-    levels.push(Math.sqrt(power / ((last - first) * channels.length)));
+    if (!count || !Number.isFinite(power)) return null;
+    levels.push(Math.sqrt(power / count));
   }
   if (levels.length < 6) return null;
   const intro = levels.slice(0, 4);
