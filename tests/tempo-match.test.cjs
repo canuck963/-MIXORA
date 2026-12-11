@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {analyzeTempo,estimateTempo,tempoMatch,snapRangeToBeats,energeticDropEntry,alignOverlayPair}=require('../assets/tempo.js');
+const {analyzeTempo,estimateTempo,tempoMatch,snapRangeToBeats,energeticDropEntry,alignOverlayPair,emotionalFade}=require('../assets/tempo.js');
 const {suggestions,plan}=require('../assets/mix-core.js');
 
 function pulseBuffer(rate,bpm,seconds=12,offbeatStrength=0){
@@ -371,6 +371,22 @@ test('cinematic suggestion passes its applied WSOLA rate into overlay alignment'
   assert.doesNotMatch(cinematic.description,/varsayılan giriş korundu/);
 });
 
+
+test('emotional fade rejects corrupt PCM and invalid ranges without poisoning the transition plan',()=>{
+  const rate=48000,seconds=8,data=new Float32Array(rate*seconds);
+  for(let i=0;i<data.length;i++){
+    const time=i/rate,amplitude=time<1?.01:time<2?.012:.08;
+    data[i]=amplitude*Math.sin(2*Math.PI*440*time);
+  }
+  const buffer={sampleRate:rate,length:data.length,numberOfChannels:1,getChannelData:()=>data};
+  assert.ok(emotionalFade(buffer,0,8,4),'clean sustained rise should remain detectable');
+  data[Math.floor(3*rate)]=1e30;
+  assert.equal(emotionalFade(buffer,0,8,4),null,'extreme finite PCM must fall back to the default fade');
+  data[Math.floor(3*rate)]=NaN;
+  assert.equal(emotionalFade(buffer,0,8,4),null,'non-finite PCM must fall back to the default fade');
+  assert.equal(emotionalFade(buffer,-1,8,4),null,'negative source ranges must be rejected');
+  assert.equal(emotionalFade(buffer,0,9,4),null,'ranges beyond the decoded buffer must be rejected');
+});
 
 test('emotional transition fade is converted from B source time to WSOLA output time',()=>{
   const fs=require('node:fs'),vm=require('node:vm');
