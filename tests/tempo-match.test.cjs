@@ -386,6 +386,9 @@ test('emotional fade rejects corrupt PCM and invalid ranges without poisoning th
   assert.equal(emotionalFade(buffer,0,8,4),null,'non-finite PCM must fall back to the default fade');
   assert.equal(emotionalFade(buffer,-1,8,4),null,'negative source ranges must be rejected');
   assert.equal(emotionalFade(buffer,0,9,4),null,'ranges beyond the decoded buffer must be rejected');
+  const unavailable={...buffer,getChannelData(){throw new Error('channel data unavailable')}};
+  assert.equal(emotionalFade(unavailable,0,8,4),null,'channel access failures must use the safe fallback');
+  assert.equal(emotionalFade({...buffer,numberOfChannels:0},0,8,4),null,'buffers without channels must be rejected');
 });
 
 test('emotional transition fade is converted from B source time to WSOLA output time',()=>{
