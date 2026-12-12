@@ -428,8 +428,16 @@ function emotionalFade(buffer, start, end, maxOverlap) {
       end <= start || end > buffer.length / buffer.sampleRate + 0.001 ||
       maxOverlap <= 0) return null;
   const rate = buffer.sampleRate;
-  const channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
-    (_, index) => buffer.getChannelData(index));
+  if (!Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels < 1) return null;
+  // A malformed, detached or test-double AudioBuffer may throw while exposing
+  // channel data. Treat that as an unavailable analysis, not a studio crash.
+  let channels;
+  try {
+    channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
+      (_, index) => buffer.getChannelData(index));
+  } catch (_) {
+    return null;
+  }
   if (!channels.length || channels.some(channel => !channel || channel.length < Math.ceil(end * rate))) return null;
   const levels = [];
   const limit = Math.min(end - start, maxOverlap + 0.5, 5.5);
