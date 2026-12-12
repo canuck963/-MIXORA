@@ -16,3 +16,11 @@
 5. Downbeat/phrase detection, pitch-preserving time-stretch, SMTP, moderasyon, yedekleme ve canlı dağıtım işleri açık.
 
 Yerel checkout bu çalışma ortamında mevcut değil; yerel test/build çalıştırılmadı. CI sonucu bekleniyor. Sentetik test gerçek müzik kalitesini veya fiziksel iPhone uyumluluğunu kanıtlamaz.
+
+
+## 12 Aralık 2026 — Emotional fade kanal erişimi fallback'i
+
+- `emotionalFade()` kanal sayısını doğruluyor ve `getChannelData()` erişimi hata verirse `null` döndürüyor; bozuk/detached buffer benzeri durumlar remix öneri akışını çökertmiyor.
+- `tests/tempo-match.test.cjs` kanal erişim istisnası ve sıfır kanal regresyonlarını kapsıyor.
+- Doğrulama bu commit için GitHub Actions üzerinden bekleniyor; yerel checkout/build bu çalışma alanında yok. CI yeşil olmadan başarı iddia edilmeyecek.
+- Sonraki işler: preview/WAV ortak timeline uçtan uca testi; izinli gerçek parçalarla dinleme; fiziksel iPhone Safari; downbeat/phrase analizi ve üretim dağıtım yapılandırması.
