@@ -10,9 +10,20 @@ function analyzePulse(buffer, start, end) {
   const frame = Math.max(1, Math.round(rate * 0.01));
   if (last - first < rate * 4) return null;
 
-  const channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
-    (_, index) => buffer.getChannelData(index));
-  if (!channels.length) return null;
+  // AudioBuffer-like inputs can be detached, mocked or partially decoded.
+  // Validate metadata and read channels defensively so analysis never throws
+  // into the remix suggestion flow.
+  if (!Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels < 1 ||
+      typeof buffer.getChannelData !== 'function') return null;
+  let channels;
+  try {
+    channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
+      (_, index) => buffer.getChannelData(index));
+  } catch (_) {
+    return null;
+  }
+  if (!channels.length || channels.some(channel =>
+    !channel || typeof channel.length !== 'number' || channel.length < last)) return null;
 
   // A 10 ms positive-RMS envelope keeps analysis bounded and works on both
   // 44.1/48 kHz mobile decoders without uploading the source file.

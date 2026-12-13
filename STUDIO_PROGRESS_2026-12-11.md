@@ -24,3 +24,13 @@ Yerel checkout bu çalışma ortamında mevcut değil; yerel test/build çalış
 - `tests/tempo-match.test.cjs` kanal erişim istisnası ve sıfır kanal regresyonlarını kapsıyor.
 - Doğrulama bu commit için GitHub Actions üzerinden bekleniyor; yerel checkout/build bu çalışma alanında yok. CI yeşil olmadan başarı iddia edilmeyecek.
 - Sonraki işler: preview/WAV ortak timeline uçtan uca testi; izinli gerçek parçalarla dinleme; fiziksel iPhone Safari; downbeat/phrase analizi ve üretim dağıtım yapılandırması.
+
+
+## 13 Aralık 2026 — BPM analizinde kanal erişimi koruması
+
+- Güncel PR #14 kod incelemesinde `analyzePulse()` içinde `getChannelData()` çağrılarının korumasız olduğu görüldü. Duygusal fade yolu korunmuş olsa da ana BPM analizinde detached/bozuk AudioBuffer benzeri girdiler istisna fırlatabiliyordu.
+- Kanal sayısı pozitif tamsayı ve erişim fonksiyonu olarak doğrulanıyor; kanal okuma istisnası, eksik veya kısa kanal verisi güvenli `null` sonucuna dönüyor.
+- Regresyon testi: kanal erişim istisnası, sıfır/ondalıklı kanal sayısı ve kısa kanal verisi; ayrıca geçerli 120 BPM verisinin değişmeden analiz edilmesi.
+- PR #14 head'inden ayrı dal açıldı; PR #1, issue #2 ve diğer açık PR'lar korunuyor.
+- Yerel checkout mevcut değil; test/build çalıştırılamadı. Yeni head için GitHub Actions sonucu beklenmeli. Sentetik regresyon testi gerçek parça kalitesini veya iPhone Safari uyumluluğunu kanıtlamaz.
+- Kalan işler: CI doğrulaması, gerçek izinli iki parçada üç ayrı timeline/preview/WAV testi, fiziksel iPhone Safari, downbeat/phrase tespiti, pitch-preserving time-stretch ve üretim SMTP/dağıtım yapılandırması.
