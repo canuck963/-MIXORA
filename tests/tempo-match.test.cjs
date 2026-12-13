@@ -123,6 +123,25 @@ test('tempo analysis exposes a bounded confidence and regular beat positions',()
   }
 });
 
+
+test('tempo analysis safely rejects unavailable or malformed AudioBuffer channels',()=>{
+  const valid=pulseBuffer(48000,120);
+  const throwing={...valid,getChannelData(){throw new Error('detached buffer');}};
+  assert.equal(analyzeTempo(throwing,0,12),null);
+  assert.equal(estimateTempo(throwing,0,12),null);
+
+  const noChannels={...valid,numberOfChannels:0};
+  assert.equal(analyzeTempo(noChannels,0,12),null);
+  const invalidCount={...valid,numberOfChannels:1.5};
+  assert.equal(analyzeTempo(invalidCount,0,12),null);
+  const shortChannel={...valid,getChannelData:()=>new Float32Array(100)};
+  assert.equal(analyzeTempo(shortChannel,0,12),null);
+
+  const healthy=analyzeTempo(valid,0,12);
+  assert.ok(healthy);
+  assert.equal(healthy.bpm,120,'valid AudioBuffer analysis remains unchanged');
+});
+
 test('tempo match picks the closest usable half, normal or double-time grid',()=>{
   const direct=tempoMatch(120,100);
   assert.equal(direct.recommended.id,'normal');
