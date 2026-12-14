@@ -434,3 +434,25 @@ test('emotional transition fade is converted from B source time to WSOLA output 
       'the B energy rise must meet the end of the A-to-B crossfade at rate '+rate);
   }
 });
+
+test('energetic entry safely preserves the original start for malformed or detached buffers',()=>{
+  const buffer={sampleRate:48000,length:48000*8,numberOfChannels:1,
+    getChannelData:()=>new Float32Array(48000*8)};
+  const start=1,end=7;
+  assert.equal(energeticEntry({...buffer,getChannelData(){throw new Error('detached')}} ,start,end),start);
+  assert.equal(energeticEntry({...buffer,numberOfChannels:0},start,end),start);
+  assert.equal(energeticEntry({...buffer,getChannelData:()=>new Float32Array(20)},start,end),start);
+  assert.equal(energeticEntry({...buffer,getChannelData:()=>{throw new Error('unavailable')}},start,end),start);
+  const corrupt=new Float32Array(48000*8);
+  corrupt.fill(.1,Math.floor(2*48000));
+  corrupt[Math.floor(2.5*48000)]=1e30;
+  assert.equal(energeticEntry({...buffer,getChannelData:()=>corrupt},start,end),start);
+  assert.equal(energeticEntry(buffer,-1,end),0);
+});
+
+test('energetic entry keeps the existing quiet-intro detection for valid audio',()=>{
+  const rate=48000,length=rate*8,data=new Float32Array(length);
+  data.fill(.12,Math.floor(1.5*rate));
+  const buffer={sampleRate:rate,length,numberOfChannels:1,getChannelData:()=>data};
+  assert.ok(Math.abs(energeticEntry(buffer,0,8)-1.47)<.001);
+});
