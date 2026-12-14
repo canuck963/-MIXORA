@@ -445,7 +445,7 @@ test('energetic entry safely preserves the original start for malformed or detac
   assert.equal(energeticEntry({...buffer,getChannelData:()=>{throw new Error('unavailable')}},start,end),start);
   const corrupt=new Float32Array(48000*8);
   corrupt.fill(.1,Math.floor(2*48000));
-  corrupt[Math.floor(2.5*48000)]=1e30;
+  corrupt[Math.floor(2.01*48000)]=1e30;
   assert.equal(energeticEntry({...buffer,getChannelData:()=>corrupt},start,end),start);
   assert.equal(energeticEntry(buffer,-1,end),0);
 });
