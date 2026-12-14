@@ -296,32 +296,53 @@ function alignOverlayPair(aBuffer, aStart, aEnd, bBuffer, bStart, bEnd, delay, m
   };
 }
 // Skip only a quiet lead-in followed by sustained audio in the first four seconds.
+// Malformed/detached buffers must preserve the caller's original entry, not throw.
 function energeticEntry(buffer, start, end) {
+  const fallback = Number.isFinite(start) && start >= 0 ? start : 0;
+  if (!buffer || !Number.isFinite(buffer.sampleRate) || buffer.sampleRate <= 0 ||
+      !Number.isInteger(buffer.length) || buffer.length <= 0 ||
+      !Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels < 1 ||
+      !Number.isFinite(start) || !Number.isFinite(end) || start < 0 ||
+      end <= start || end > buffer.length / buffer.sampleRate + 0.001 ||
+      typeof buffer.getChannelData !== 'function') return fallback;
+
   const rate = buffer.sampleRate;
   const frame = Math.max(1, Math.round(rate * 0.01));
-  const channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
-    (_, index) => buffer.getChannelData(index));
+  let channels;
+  try {
+    channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
+      (_, index) => buffer.getChannelData(index));
+  } catch (_) {
+    return fallback;
+  }
   const first = Math.ceil(start * rate);
   const last = Math.min(buffer.length, Math.floor(Math.min(end, start + 4) * rate));
+  if (!channels.length || channels.some(channel =>
+    !channel || typeof channel.length !== 'number' || channel.length < last)) return fallback;
+
   let onset = null;
   for (let offset = first; offset + frame <= last; offset += frame) {
     let peak = 0;
     for (const channel of channels) {
-      for (let i = offset; i < offset + frame; i++) peak = Math.max(peak, Math.abs(channel[i]));
+      for (let i = offset; i < offset + frame; i++) {
+        const sample = channel[i];
+        if (!Number.isFinite(sample) || Math.abs(sample) > 4) return fallback;
+        peak = Math.max(peak, Math.abs(sample));
+      }
     }
     if (onset === null) {
       if (peak < 0.001) continue;
-      if (offset - first < 0.25 * rate) return start;
+      if (offset - first < 0.25 * rate) return fallback;
       onset = offset;
     }
     // Keep fades, low-level introductions and isolated transients intact.
-    if (peak < 0.02) return start;
+    if (peak < 0.02) return fallback;
     if (offset + frame - onset >= 0.06 * rate) {
       const entry = onset / rate - 0.03;
-      return end - entry >= 0.25 ? entry : start;
+      return end - entry >= 0.25 ? entry : fallback;
     }
   }
-  return start;
+  return fallback;
 }
 // Find a sustained energy lift in B, then require a confident observed beat before
 // moving the entry. This is a deterministic signal-analysis heuristic, not phrase detection.
