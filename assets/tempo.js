@@ -354,9 +354,14 @@ function energeticDropEntry(buffer, start, end) {
       end > buffer.length / buffer.sampleRate + 0.001 || end - start < 4) return null;
 
   const rate = buffer.sampleRate;
-  const channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
-    (_, index) => buffer.getChannelData(index));
-  if (!channels.length) return null;
+  if (typeof buffer.getChannelData !== 'function') return null;
+  let channels;
+  try {
+    channels = Array.from({length: Math.min(2, buffer.numberOfChannels)},
+      (_, index) => buffer.getChannelData(index));
+  } catch (_) {
+    return null;
+  }
 
   const baselineWindow = 1.5;
   const energyWindow = 0.75;
@@ -370,7 +375,9 @@ function energeticDropEntry(buffer, start, end) {
   const scanSeconds = Math.min(end - start, 12 + energyWindow * 2);
   const lastSample = Math.min(buffer.length, Math.floor((start + scanSeconds) * rate));
   const frameCount = Math.floor((lastSample - firstSample) / frameSamples);
-  if (frameCount < baselineFrames + windowFrames * 2) return null;
+  if (frameCount < baselineFrames + windowFrames * 2 ||
+      !channels.length || channels.some(channel =>
+        !channel || typeof channel.length !== 'number' || channel.length < lastSample)) return null;
 
   // Build a 10 ms mean-square envelope from every decoded sample. The previous
   // fixed 8-sample stride could alias high-frequency material differently at
