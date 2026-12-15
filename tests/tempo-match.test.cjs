@@ -89,6 +89,24 @@ test('energetic RMS profile is sample-rate invariant and rejects non-finite sour
     'extreme finite samples must not overflow the energy prefix');
 });
 
+test('energetic drop returns a safe fallback for inaccessible or incomplete AudioBuffer channels',()=>{
+  const throwing=energyLiftBuffer();
+  throwing.getChannelData=()=>{throw new Error('detached AudioBuffer');};
+  assert.doesNotThrow(()=>assert.equal(energeticDropEntry(throwing,0,12),null));
+
+  const missing=energyLiftBuffer();
+  missing.getChannelData=undefined;
+  assert.equal(energeticDropEntry(missing,0,12),null);
+
+  const short=energyLiftBuffer();
+  short.getChannelData=()=>new Float32Array(100);
+  assert.equal(energeticDropEntry(short,0,12),null);
+
+  const noChannels=energyLiftBuffer();
+  noChannels.numberOfChannels=0;
+  assert.equal(energeticDropEntry(noChannels,0,12),null);
+});
+
 test('Energetic suggestion uses the sustained beat-aligned lift while other plans stay independent',()=>{
   const fs=require('node:fs'),vm=require('node:vm');
   const source=fs.readFileSync('assets/studio.js','utf8');
