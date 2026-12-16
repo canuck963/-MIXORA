@@ -411,3 +411,22 @@ test('stopping an in-flight WSOLA preparation aborts it before scheduling audio'
  resolvePrepared(new Map());
  assert.equal(await pending,false);assert.equal(scheduled,0);
 });
+
+
+test('WAV peak ceiling normalizes detached channel access before any channel is mutated', () => {
+  const apply = require('../assets/mix-core.js').applyPeakCeiling;
+  const untouched = new Float32Array([0.25, 0.5]);
+  const detached = {
+    numberOfChannels: 2, length: 2, sampleRate: 44100,
+    getChannelData(index) {
+      if (index === 1) throw new Error('detached AudioBuffer');
+      return untouched;
+    }
+  };
+  assert.throws(() => apply(detached, -1), /Ses kanalı okunamadı/);
+  assert.deepEqual([...untouched], [0.25, 0.5],
+    'peak scan must finish for every channel before attenuation mutates any samples');
+
+  const missing = {...detached, getChannelData: undefined};
+  assert.throws(() => apply(missing, -1), /Ses kanalı okunamadı/);
+});
