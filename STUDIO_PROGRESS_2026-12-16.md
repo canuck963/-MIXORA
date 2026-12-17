@@ -21,3 +21,11 @@
 - Dal PR #17'nin başarılı CI head'inden türetildi; PR #1 ve diğer açık PR dalları değiştirilmedi.
 - `main` değiştirilmedi; gizli anahtar veya ücretli servis kullanılmadı.
 - PR #17'nin tam ağaç listesinde `AGENTS.md` bulunamadı.
+
+
+## Ek doğrulama — 17 Aralık 2026
+- `tests/mix-core.test.cjs` dosyasına ek stereo regresyonu eklendi: ikinci kanalda NaN varsa ilk kanal attenuate edilmeden işlem reddedilir.
+- Aynı test, geçerli stereo tamponda sol/sağ kanala aynı attenuation katsayısının uygulandığını ve sample peak'in ceiling altında kaldığını kontrol eder.
+- Yeni test commit'i: `1f7d4c9e1cfa9b3a564fcd00a79fdb34bf52f023`.
+- Bu commit sonrası GitHub Actions yeniden çalıştırılmalıdır; test sonucu alınmadan başarı varsayılmayacak.
+- Gerçek müzik ve fiziksel iPhone doğrulaması hâlâ açık kabul kriteridir.
