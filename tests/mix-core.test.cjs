@@ -430,3 +430,26 @@ test('WAV peak ceiling normalizes detached channel access before any channel is 
   const missing = {...detached, getChannelData: undefined};
   assert.throws(() => apply(missing, -1), /Ses kanalı okunamadı/);
 });
+
+
+test('WAV peak ceiling validates every channel before mutating and applies one linked gain', () => {
+  const apply = require('../assets/mix-core.js').applyPeakCeiling;
+  const left = Float32Array.from([1.4, -0.8]);
+  const right = Float32Array.from([0.7, -1.2]);
+  const invalidRight = Float32Array.from([NaN, 0.2]);
+  const makeBuffer = channels => ({
+    numberOfChannels: channels.length, length: 2, sampleRate: 48000,
+    getChannelData: index => channels[index]
+  });
+
+  assert.throws(() => apply(makeBuffer([left, invalidRight]), -1), /geçersiz örnek/);
+  assert.deepEqual([...left], [1.4, -0.8],
+    'a non-finite sample in a later channel must not leave earlier channels attenuated');
+
+  const result = apply(makeBuffer([left, right]), -1);
+  assert.ok(result.gain > 0 && result.gain < 1);
+  assert.ok(Math.abs(left[0] / 1.4 - result.gain) < 1e-6);
+  assert.ok(Math.abs(right[0] / 0.7 - result.gain) < 1e-6,
+    'both stereo channels must receive exactly the same gain');
+  assert.ok(Math.max(...left.map(Math.abs), ...right.map(Math.abs)) <= result.ceiling + 1e-6);
+});
