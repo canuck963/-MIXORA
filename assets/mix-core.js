@@ -50,8 +50,16 @@ function applyPeakCeiling(buffer, ceilingDb = -1) {
   const channels = [];
   let peakBefore = 0;
   for (let index = 0; index < buffer.numberOfChannels; index++) {
-    const samples = buffer.getChannelData(index);
-    if (!samples || samples.length !== buffer.length) throw Error('Ses kanalı okunamadı.');
+    let samples;
+    try {
+      if (typeof buffer.getChannelData !== 'function') throw Error('missing channel reader');
+      samples = buffer.getChannelData(index);
+      if (!samples || samples.length !== buffer.length) throw Error('incomplete channel');
+    } catch (_) {
+      // Detached AudioBuffers and hostile/test doubles can throw from the
+      // channel accessor. Normalize this to the same safe export error.
+      throw Error('Ses kanalı okunamadı.');
+    }
     channels.push(samples);
     for (let frame = 0; frame < samples.length; frame++) {
       const sample = samples[frame];

@@ -411,3 +411,46 @@ test('stopping an in-flight WSOLA preparation aborts it before scheduling audio'
  resolvePrepared(new Map());
  assert.equal(await pending,false);assert.equal(scheduled,0);
 });
+
+
+test('WAV peak ceiling normalizes detached channel access before any channel is mutated', () => {
+  const apply = require('../assets/mix-core.js').applyPeakCeiling;
+  const untouched = new Float32Array([0.25, 0.5]);
+  const detached = {
+    numberOfChannels: 2, length: 2, sampleRate: 44100,
+    getChannelData(index) {
+      if (index === 1) throw new Error('detached AudioBuffer');
+      return untouched;
+    }
+  };
+  assert.throws(() => apply(detached, -1), /Ses kanalı okunamadı/);
+  assert.deepEqual([...untouched], [0.25, 0.5],
+    'peak scan must finish for every channel before attenuation mutates any samples');
+
+  const missing = {...detached, getChannelData: undefined};
+  assert.throws(() => apply(missing, -1), /Ses kanalı okunamadı/);
+});
+
+
+test('WAV peak ceiling validates every channel before mutating and applies one linked gain', () => {
+  const apply = require('../assets/mix-core.js').applyPeakCeiling;
+  const left = Float32Array.from([1.4, -0.8]);
+  const right = Float32Array.from([0.7, -1.2]);
+  const invalidRight = Float32Array.from([NaN, 0.2]);
+  const makeBuffer = channels => ({
+    numberOfChannels: channels.length, length: 2, sampleRate: 48000,
+    getChannelData: index => channels[index]
+  });
+
+  const leftBefore = [...left];
+  assert.throws(() => apply(makeBuffer([left, invalidRight]), -1), /geçersiz örnek/);
+  assert.deepEqual([...left], leftBefore,
+    'a non-finite sample in a later channel must not leave earlier channels attenuated');
+
+  const result = apply(makeBuffer([left, right]), -1);
+  assert.ok(result.gain > 0 && result.gain < 1);
+  assert.ok(Math.abs(left[0] / 1.4 - result.gain) < 1e-6);
+  assert.ok(Math.abs(right[0] / 0.7 - result.gain) < 1e-6,
+    'both stereo channels must receive exactly the same gain');
+  assert.ok(Math.max(...left.map(Math.abs), ...right.map(Math.abs)) <= result.ceiling + 1e-6);
+});
