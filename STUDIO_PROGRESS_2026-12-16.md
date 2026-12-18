@@ -29,3 +29,12 @@
 - Yeni test commit'i: `1f7d4c9e1cfa9b3a564fcd00a79fdb34bf52f023`.
 - Bu commit sonrası GitHub Actions yeniden çalıştırılmalıdır; test sonucu alınmadan başarı varsayılmayacak.
 - Gerçek müzik ve fiziksel iPhone doğrulaması hâlâ açık kabul kriteridir.
+
+
+## CI düzeltmesi — 18 Aralık 2026
+- Son head `d3ea065` için Actions run `50068714299` ve `50068700180` başarısızdı: 113 Node testinden 112'si geçti.
+- Tek hata ürün kodunda değil, regresyon testinin beklentisindeydi: `Float32Array` değerleri 1.4 ve -0.8'i IEEE-754 tek duyarlıkla sakladığından, test bunları JavaScript çift duyarlıklı literal'larla birebir karşılaştırıyordu.
+- Test artık mutasyondan önceki gerçek Float32 değerlerini `leftBefore` olarak kopyalıyor ve hata sonrasında bu snapshot ile karşılaştırıyor. Böylece test, atomik davranışı ölçüyor; Float32 yuvarlama farkını yanlışlıkla hata saymıyor.
+- Üretim kodu değiştirilmedi. Stereo gain testi ve peak ceiling kontrolü aynen korundu.
+- Bu düzeltmenin yeni CI sonucu bekleniyor. Yerel checkout olmadığından yerel test/build çalıştırılmadı.
+- Sonraki işler: tüm workflow adımlarını doğrula; izinli iki gerçek ses dosyasıyla üç ayrı timeline ve preview/WAV eşitliğini dinleyerek test et; fiziksel iPhone Safari, SMTP, moderasyon, yedekleme ve canlı dağıtım doğrulamasını tamamla.

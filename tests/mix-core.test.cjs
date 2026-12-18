@@ -442,8 +442,9 @@ test('WAV peak ceiling validates every channel before mutating and applies one l
     getChannelData: index => channels[index]
   });
 
+  const leftBefore = [...left];
   assert.throws(() => apply(makeBuffer([left, invalidRight]), -1), /geçersiz örnek/);
-  assert.deepEqual([...left], [1.4, -0.8],
+  assert.deepEqual([...left], leftBefore,
     'a non-finite sample in a later channel must not leave earlier channels attenuated');
 
   const result = apply(makeBuffer([left, right]), -1);
