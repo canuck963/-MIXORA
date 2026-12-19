@@ -68,9 +68,10 @@ function applyPeakCeiling(buffer, ceilingDb = -1) {
     }
   }
 
-  // Attenuation only: never amplify quiet mixes. Scale every channel by the
-  // same factor so stereo balance and inter-channel phase are preserved.
-  const gain = peakBefore > ceiling ? ceiling / peakBefore : 1;
+  // Attenuation only: never amplify quiet mixes. Float32 AudioBuffer samples
+  // round after multiplication, so leave a tiny guard band below the requested
+  // sample-peak ceiling instead of relying on an exactly-boundary float result.
+  const gain = peakBefore > ceiling ? (ceiling * (1 - 2e-7)) / peakBefore : 1;
   if (gain < 1) {
     for (const samples of channels) {
       for (let frame = 0; frame < samples.length; frame++) samples[frame] *= gain;
