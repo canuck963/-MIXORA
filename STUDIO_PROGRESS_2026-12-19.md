@@ -26,3 +26,10 @@
 ## Güvenli çalışma
 - `main`, PR #1 ve PR #18'in dalı değiştirilmedi.
 - Gizli anahtar eklenmedi ve ücretli servis kullanılmadı.
+
+
+## 20 Aralık 2026 — gerçek Float32 peak ölçümü
+- applyPeakCeiling() attenuation sonrasında tüm kanalları yeniden tarar ve peakAfter alanında matematiksel gain tahmini yerine saklanan Float32 örneklerinin gerçek maksimumunu döndürür.
+- wav-peak-ceiling testi attenuated ve quiet sinyalde raporlanan değeri gerçek örnek maksimumuyla karşılaştırır. Gain yalnızca azaltma yapar; ceiling ve sessiz sinyal davranışı korunur.
+- Bu takip dalı PR #19'dan ayrıdır. PR #1, #18, #19 ve main değiştirilmedi.
+- Kalan: Node/syntax/Python/Chromium/WebKit CI; izinli iki gerçek parçada üç farklı timeline ve preview/WAV eşitliği; fiziksel iPhone Safari; SMTP/moderasyon/yedekleme/dağıtım. Bu ölçüm true-peak limiter değildir.
