@@ -12,5 +12,5 @@ test('Float32 WAV samples remain strictly below the requested ceiling after atte
 test('quiet Float32 WAV samples are not amplified and report the stored peak',()=>{
  const samples=Float32Array.from([.1,-.2,.05]),before=[...samples];
  const result=applyPeakCeiling({numberOfChannels:1,length:samples.length,sampleRate:44100,getChannelData:()=>samples},-1);
- assert.equal(result.gain,1);assert.deepEqual([...samples],before);assert.equal(result.peakAfter,.2);
+ assert.equal(result.gain,1);assert.deepEqual([...samples],before);assert.equal(result.peakAfter,Math.max(...samples.map(sample=>Math.abs(sample))));
 });
