@@ -1,4 +1,4 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const {plan,suggestions}=require('../assets/mix-core.js');
+const {test}=require('node:test');const assert=require('node:assert/strict');const {plan,suggestions,MAX_CLIPS}=require('../assets/mix-core.js');
 test('three distinct suggestions use both sources and fit their duration',()=>{
  for(const [a,b] of [[120,90],[.3,.4],[17,420]]){
   const variants=suggestions(a,b);assert.equal(variants.length,3);assert.equal(new Set(variants.map(x=>JSON.stringify(x.clips))).size,3);
@@ -453,4 +453,11 @@ test('WAV peak ceiling validates every channel before mutating and applies one l
   assert.ok(Math.abs(right[0] / 0.7 - result.gain) < 1e-6,
     'both stereo channels must receive exactly the same gain');
   assert.ok(Math.max(...left.map(Math.abs), ...right.map(Math.abs)) <= result.ceiling + 1e-6);
+});
+
+test('timeline rejects excessive clip counts before allocating scheduler work',()=>{
+ assert.equal(MAX_CLIPS,64);
+ const tooMany=Array.from({length:MAX_CLIPS+1},(_,i)=>({id:i%2?'B':'A',start:0,end:1}));
+ assert.throws(()=>plan(tooMany,0),/64/);
+ assert.throws(()=>plan(null,0),/çizelge/);
 });
