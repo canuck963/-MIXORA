@@ -1,7 +1,10 @@
 /* Shared deterministic timeline logic, used by playback, export and tests. */
 (function(root){
 'use strict';
+const MAX_CLIPS=64; // Bound scheduler nodes and automation curves on mobile browsers.
 function plan(list, fade=1){
+  if(!Array.isArray(list))throw Error('Geçerli bir remix çizelgesi gerekli.');
+  if(list.length>MAX_CLIPS)throw Error('Bir remix en fazla '+MAX_CLIPS+' bölüm içerebilir.');
   if(!Number.isFinite(fade)||fade<0||fade>10)throw Error('Geçersiz geçiş süresi.');
   let end=0;const items=[];
   for(const c of list){
@@ -55,5 +58,5 @@ function applyPeakCeiling(buffer, ceilingDb = -1) {
   for(const samples of channels)for(let frame=0;frame<samples.length;frame++)peakAfter=Math.max(peakAfter,Math.abs(samples[frame]));
   return {gain,peakBefore,peakAfter,ceiling,ceilingDb};
 }
-const api={plan,suggestions,applyPeakCeiling};if(typeof module==='object')module.exports=api;else root.MixCore=api;
+const api={plan,suggestions,applyPeakCeiling,MAX_CLIPS};if(typeof module==='object')module.exports=api;else root.MixCore=api;
 })(typeof globalThis==='object'?globalThis:this);
