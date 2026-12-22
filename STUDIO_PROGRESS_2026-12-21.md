@@ -28,3 +28,12 @@
 ## Güvenli çalışma
 - `main`, PR #1 ve PR #20 dalları değiştirilmedi.
 - Gizli anahtar eklenmedi; ücretli hizmet satın alınmadı.
+
+
+## Takip düzeltmesi — 22 Aralık 2026
+- `MixCore.plan()` artık her klibin nesne olduğunu ve opsiyonel `overlay` / `duck` alanlarının boolean tipinde olduğunu doğrular. Bozuk/elle değiştirilmiş IndexedDB proje verisi kontrollü `Geçersiz ses bölümü.` hatası üretir.
+- `tests/mix-core.test.cjs`: null/undefined/dizi/string/sayı/boş nesne, sparse array ve yanlış flag tipleri için regresyonlar eklendi; geçerli boolean bayraklar kabul edilir.
+- Dal PR #21 head `c6abe119f9a9fad3027d3c2247f538179d8e35bb` üzerinden açıldı. PR #21 Actions run #50816301751 tamamlandı ve başarılı.
+- Yeni head CI henüz çalıştırılmadı; yerel checkout olmadığı için tam Node/Python/browser/build komutları çalıştırılmadı.
+- Kalan işler: yeni head CI'sini doğrula; izinli iki gerçek sesle üç öneri ve preview/WAV eşitliğini dinle; fiziksel iPhone Safari; SMTP, moderasyon, yedekleme ve production deployment.
+- `main`, PR #1 ve PR #21 dalları değiştirilmedi; gizli anahtar veya ücretli servis kullanılmadı.

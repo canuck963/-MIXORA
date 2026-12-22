@@ -8,6 +8,9 @@ function plan(list, fade=1){
   if(!Number.isFinite(fade)||fade<0||fade>10)throw Error('Geçersiz geçiş süresi.');
   let end=0;const items=[];
   for(const c of list){
+    // Saved projects are untrusted persisted input: validate the clip shape before reading fields.
+    if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Geçersiz ses bölümü.');
+    if((c.overlay!=null&&typeof c.overlay!=='boolean')||(c.duck!=null&&typeof c.duck!=='boolean'))throw Error('Geçersiz ses bölümü.');
     if(!['A','B'].includes(c.id)||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<0||c.end-c.start<.15)throw Error('Geçersiz ses bölümü.');
     for(const [key,max] of [['volume',1.3],['overVol',1],['impact',1]]){
       const value=c[key];if(value!=null&&(!Number.isFinite(value)||value<0||value>max))throw Error('Geçersiz ses ayarı.');
