@@ -9,6 +9,14 @@ test('crossfade and overlay durations are shared between playback and export',()
  const list=[{id:'A',start:0,end:20},{id:'B',start:0,end:30}];assert.equal(plan(list,5).length,45);
  list[1].overlay=true;list[1].delay=10;assert.equal(plan(list,5).length,40);
 });
+test('rejects malformed timeline clip objects and non-boolean flags with a controlled error',()=>{
+ for(const clip of [null,undefined,[], 'A', 7, {}])assert.throws(()=>plan([clip]),/Geçersiz ses bölümü/);
+ const sparse=new Array(1);assert.throws(()=>plan(sparse),/Geçersiz ses bölümü/);
+ for(const key of ['overlay','duck'])for(const value of ['true',1,{},[]])
+  assert.throws(()=>plan([{id:'A',start:0,end:2,[key]:value}]),/Geçersiz ses bölümü/);
+ assert.equal(plan([{id:'A',start:0,end:2,overlay:false,duck:true}]).length,2);
+});
+
 test('reject invalid times and missing audio',()=>{
  for(const d of [undefined,NaN,0,-1,Infinity])assert.throws(()=>suggestions(d,30));
  assert.throws(()=>plan([{id:'A',start:5,end:3}]));assert.throws(()=>plan([{id:'B',start:0,end:3,delay:Infinity}]));assert.throws(()=>plan([],NaN));
