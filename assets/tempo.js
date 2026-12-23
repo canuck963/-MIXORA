@@ -194,7 +194,7 @@ function snapRangeToBeats(buffer, start, end, tolerance) {
   if (!startAnalysis && !endAnalysis) return null;
   // Do not combine edges from materially different local tempos: that can
   // create a range whose start and end belong to incompatible beat grids.
-  if (startAnalysis && endAnalysis) {
+  if (startAnalysis && endAnalysis && !startAnalysis.ambiguous && !endAnalysis.ambiguous) {
     const tempoDelta = Math.abs(startAnalysis.bpm - endAnalysis.bpm) /
       Math.max(startAnalysis.bpm, endAnalysis.bpm);
     if (tempoDelta > 0.03) return null;
