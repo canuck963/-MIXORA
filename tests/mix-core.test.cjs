@@ -491,7 +491,7 @@ test('beat snapping rejects boundaries measured on incompatible local tempo grid
   const sameTempo = {...buffer, getChannelData: index => {
     if (index === 0) return buffer.getChannelData(0);
     const channel = new Float32Array(buffer.length);
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 46; i++) {
       const from = Math.round((1 + i * 0.5) * 44100);
       channel.fill(0.7, from, from + Math.round(44100 * 0.04));
     }
