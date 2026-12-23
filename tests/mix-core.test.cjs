@@ -469,3 +469,35 @@ test('timeline rejects excessive clip counts before allocating scheduler work',(
  assert.throws(()=>plan(tooMany,0),/64/);
  assert.throws(()=>plan(null,0),/çizelge/);
 });
+
+test('beat snapping rejects boundaries measured on incompatible local tempo grids', () => {
+  const fs = require('node:fs'), vm = require('node:vm');
+  const source = fs.readFileSync('assets/tempo.js', 'utf8');
+  const scope = vm.createContext({});
+  vm.runInContext(source, scope);
+  function pulseTrack() {
+    const rate = 44100, left = new Float32Array(rate * 24), right = new Float32Array(left.length);
+    for (const [origin, bpm] of [[1, 120], [14.5, 100]]) {
+      for (let i = 0; i < 16; i++) {
+        const from = Math.round((origin + i * 60 / bpm) * rate);
+        right.fill(0.7, from, from + Math.round(rate * 0.04));
+      }
+    }
+    return {sampleRate: rate, length: left.length, numberOfChannels: 2,
+      getChannelData: index => index === 0 ? left : right};
+  }
+  const buffer = pulseTrack();
+  assert.equal(scope.snapRangeToBeats(buffer, 4.08, 19.08), null);
+  const sameTempo = {...buffer, getChannelData: index => {
+    if (index === 0) return buffer.getChannelData(0);
+    const channel = new Float32Array(buffer.length);
+    for (let i = 0; i < 46; i++) {
+      const from = Math.round((1 + i * 0.5) * 44100);
+      channel.fill(0.7, from, from + Math.round(44100 * 0.04));
+    }
+    return channel;
+  }};
+  const snapped = scope.snapRangeToBeats(sameTempo, 4.08, 19.08);
+  assert.ok(snapped);
+  assert.ok(snapped.snappedStart && snapped.snappedEnd);
+});

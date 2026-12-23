@@ -37,3 +37,17 @@
 - Yeni head CI henüz çalıştırılmadı; yerel checkout olmadığı için tam Node/Python/browser/build komutları çalıştırılmadı.
 - Kalan işler: yeni head CI'sini doğrula; izinli iki gerçek sesle üç öneri ve preview/WAV eşitliğini dinle; fiziksel iPhone Safari; SMTP, moderasyon, yedekleme ve production deployment.
 - `main`, PR #1 ve PR #21 dalları değiştirilmedi; gizli anahtar veya ücretli servis kullanılmadı.
+
+
+
+## 23 Aralık 2026 — yerel beat-grid tutarlılığı
+- `assets/tempo.js`: `snapRangeToBeats()` artık seçimin başlangıç ve bitiş pencerelerinde güvenilir analiz varsa BPM farkı %3'ü aştığında iki kenarı farklı tempo ızgaralarına hizalamaz; güvenli davranış orijinal manuel aralığı korumaktır.
+- `tests/mix-core.test.cjs`: aynı 120 BPM ızgarasında iki kenarın hizalanmasını ve 120/100 BPM yerel bölümler arasında hatalı birleşik hizalamanın reddini kapsayan sentetik stereo regresyonu eklendi.
+- Bu düzeltme downbeat/phrase detection iddiası değildir; yalnızca iki yerel tempo ölçümü uyumsuz olduğunda snap'i iptal eder.
+- Kalan doğrulama: yeni PR head CI; gerçek müzikte senkop/tempo değişimi örnekleri; fiziksel iPhone Safari.
+
+
+### 23 Aralık CI düzeltmesi
+- PR #23 ilk Actions çalışması #51348322005, 118 testten 116'sında geçti. Yeni testte aynı-tempo fixture son sınır yakınında yeterli vuruş içermiyordu; fixture 46 vuruşa genişletildi.
+- Ayrıca mevcut bir testin gösterdiği gibi diğer uçtaki analiz belirsiz olduğunda tempo uyumluluğu karşılaştırması yapılmamalı. Kontrol yalnızca iki analiz de belirsiz değilse uygulanacak; belirsiz tek uç mevcut güvenli tek-kenar hizalamasını koruyacak.
+- Düzeltme sonrası CI yeniden izlenecek; sonuç gelmeden doğrulandı denmeyecek.
