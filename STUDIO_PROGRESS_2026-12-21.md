@@ -51,3 +51,12 @@
 - PR #23 ilk Actions çalışması #51348322005, 118 testten 116'sında geçti. Yeni testte aynı-tempo fixture son sınır yakınında yeterli vuruş içermiyordu; fixture 46 vuruşa genişletildi.
 - Ayrıca mevcut bir testin gösterdiği gibi diğer uçtaki analiz belirsiz olduğunda tempo uyumluluğu karşılaştırması yapılmamalı. Kontrol yalnızca iki analiz de belirsiz değilse uygulanacak; belirsiz tek uç mevcut güvenli tek-kenar hizalamasını koruyacak.
 - Düzeltme sonrası CI yeniden izlenecek; sonuç gelmeden doğrulandı denmeyecek.
+
+
+## 24 Aralık 2026 — bozuk PCM oranı için tempo güven kapısı
+- assets/tempo.js: analyzePulse(), analiz penceresinde örneklenen PCM değerlerini sayar. Sonlu olmayan veya mutlak değeri 4'ü aşan örnek oranı %1'i geçerse BPM/beat analizi null döndürür. Tekil bozuk örnekler tolere edilir; bozulmuş bir decode üzerinden ritim ızgarası üretilmez.
+- tests/mix-core.test.cjs: 2 saniyelik bozuk stereo PCM bölgesi için regresyon testi eklendi.
+- Bu kontrol gerçek downbeat/phrase detection değildir; yalnızca bozuk PCM'nin tempo tahminini kirletmesini engeller.
+- Doğrulama: yeni branch head CI bekleniyor. Bu çalışma ortamında yerel checkout/build ve gerçek müzik/iPhone testi yapılamadı.
+- Sonraki işler: izinli iki gerçek parçayla üç önerinin timeline/preview/WAV eşitliğini dinleyerek doğrula; senkop ve tempo değişimi örnekleri; fiziksel iPhone Safari; SMTP teslimatı, moderasyon, yedekleme ve canlı dağıtım.
+- main, PR #1 ve önceki geliştirme dalları değiştirilmedi; gizli anahtar veya ücretli servis kullanılmadı.
