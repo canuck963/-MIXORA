@@ -29,6 +29,7 @@ function analyzePulse(buffer, start, end) {
   // 44.1/48 kHz mobile decoders without uploading the source file.
   const attacks = [];
   let previous = 0, strongest = 0;
+  let sampledCount = 0, invalidCount = 0;
   // Sample at a rate-normalized density. A fixed `i += 4` changes the
   // effective analysis bandwidth with the decoded sample rate. Keep the
   // mobile cost bounded and calculate the stride once per analysis.
@@ -38,11 +39,14 @@ function analyzePulse(buffer, start, end) {
     for (const channel of channels) {
       for (let i = offset; i < offset + frame; i += stride) {
         const sample = channel[i];
-        // A damaged/non-finite decoded sample must not poison every later
-        // envelope frame through the previous-level accumulator.
-        // Decoded Web Audio PCM is normally in [-1, 1]. Allow modest headroom,
-        // but reject corrupt finite magnitudes before squaring can overflow Float64.
-        if (!Number.isFinite(sample) || Math.abs(sample) > 4) continue;
+        sampledCount++;
+        // Ignore isolated damaged samples, but do not build a BPM grid from a
+        // materially corrupted decode. Web Audio PCM is normally finite and
+        // within [-1, 1]; the wider bound tolerates modest decoder headroom.
+        if (!Number.isFinite(sample) || Math.abs(sample) > 4) {
+          invalidCount++;
+          continue;
+        }
         power += sample * sample;
         count++;
       }
@@ -53,6 +57,9 @@ function analyzePulse(buffer, start, end) {
     strongest = Math.max(strongest, attack);
     previous = level;
   }
+  // More than 1% invalid sampled PCM makes the local tempo estimate
+  // untrustworthy. Fail closed so corrupt regions cannot create false beats.
+  if (sampledCount && invalidCount / sampledCount > 0.01) return null;
   if (strongest < 0.004) return null;
 
   const peaks = [];
