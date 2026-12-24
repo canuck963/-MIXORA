@@ -501,3 +501,9 @@ test('beat snapping rejects boundaries measured on incompatible local tempo grid
   assert.ok(snapped);
   assert.ok(snapped.snappedStart && snapped.snappedEnd);
 });
+
+test('rejects tempo analysis when decoded PCM contains sustained corruption', () => {
+  const buffer = clickTrack(44100, Array.from({length: 16}, (_, i) => 4.1 + i * 0.5));
+  buffer.getChannelData(1).fill(NaN, 5 * 44100, 7 * 44100);
+  assert.equal(analyzeTempo(buffer, 4, 12), null);
+});
