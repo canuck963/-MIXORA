@@ -173,8 +173,10 @@ test('tempo match picks the closest usable half, normal or double-time grid',()=
 
   const outside=tempoMatch(100,150);
   assert.equal(outside.hasInRange,false);
-  assert.equal(outside.recommended.id,'double');
-  assert.equal(outside.recommended.inRange,false);
+  assert.equal(outside.recommended,null,
+    'an out-of-range rate must never be exposed as an applicable recommendation');
+  assert.equal(outside.nearestCandidate.id,'double');
+  assert.equal(outside.nearestCandidate.inRange,false);
 });
 
 test('tempo match rejects invalid BPM or rate boundaries',()=>{

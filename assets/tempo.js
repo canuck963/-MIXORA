@@ -184,9 +184,17 @@ function tempoMatch(a, b, minRate = 0.7, maxRate = 1.3) {
     {id: 'double', label: 'A çift zaman', targetBpm: a * 2, rate: (a * 2) / b}
   ].map(option => ({...option, inRange: option.rate >= minRate && option.rate <= maxRate}));
   const eligible = options.filter(option => option.inRange);
-  const recommended = (eligible.length ? eligible : options)
-    .sort((left, right) => Math.abs(Math.log(left.rate)) - Math.abs(Math.log(right.rate)))[0];
-  return {options, recommended, minRate, maxRate, hasInRange: eligible.length > 0};
+  const byDistance = (left, right) =>
+    Math.abs(Math.log(left.rate)) - Math.abs(Math.log(right.rate));
+  // Never label an out-of-policy playback rate as a recommendation. Keep the
+  // nearest candidate as diagnostic information so the UI can explain why
+  // automatic matching was declined without accidentally applying it.
+  const nearestCandidate = [...options].sort(byDistance)[0];
+  const recommended = eligible.length ? [...eligible].sort(byDistance)[0] : null;
+  return {
+    options, recommended, nearestCandidate,
+    minRate, maxRate, hasInRange: eligible.length > 0
+  };
 }
 
 // Snap selection edges against beat grids analyzed with context on both sides.
