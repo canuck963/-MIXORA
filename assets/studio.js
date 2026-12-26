@@ -36,7 +36,8 @@ $('analyzeTempoMatch').onclick=()=>{
   if(!match||!match.hasInRange)throw Error('B parçasını A temposuna getirmek için gereken hız 0,80–1,25 aralığının dışında.');
   validateTempoStretchBudget(tracks.B.buffer,Number($('startB').value),Number($('endB').value),match.recommended.rate);
   analyzedTempoRate=match.recommended.rate;$('applyTempoMatch').disabled=false;
-  $('tempoMatchStatus').textContent='A '+a.bpm+' BPM · B '+b.bpm+' BPM · B için '+analyzedTempoRate.toFixed(2)+'× önerildi. Uygulamak için düğmeye bas.';
+  const coverage=Math.round(Math.min(a.confidence,b.confidence)*100);
+  $('tempoMatchStatus').textContent='A '+a.bpm+' BPM · B '+b.bpm+' BPM · Ölçüm kapsaması %'+coverage+' · B için '+analyzedTempoRate.toFixed(2)+'× önerildi. Uygulamak için düğmeye bas.';
   note('Tempo analizi hazır. B parçası henüz değiştirilmedi.');
  }catch(error){analyzedTempoRate=null;$('applyTempoMatch').disabled=true;$('tempoMatchStatus').textContent=error.message;note(error.message);}
 };
