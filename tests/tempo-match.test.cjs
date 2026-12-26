@@ -476,3 +476,10 @@ test('energetic entry keeps the existing quiet-intro detection for valid audio',
   const buffer={sampleRate:rate,length,numberOfChannels:1,getChannelData:()=>data};
   assert.ok(Math.abs(energeticEntry(buffer,0,8)-1.47)<.001);
 });
+
+
+test('tempo match status reports the weaker excerpt measurement coverage',()=>{
+  const source=require('node:fs').readFileSync('assets/studio.js','utf8');
+  assert.match(source,/const coverage=Math\.round\(Math\.min\(a\.confidence,b\.confidence\)\*100\)/);
+  assert.match(source,/Ölçüm kapsaması %'\+coverage/);
+});
