@@ -20,3 +20,13 @@
 3. Half/double-time, senkop ve tempo değişimlerinde ölçüm kapsamasının kullanıcıya doğru anlatıldığını doğrula.
 4. Fiziksel iPhone Safari'de decode, playback, bellek ve WAV paylaşımını test et.
 5. SMTP teslimatı, moderasyon, yedek/geri yükleme, güvenlik/yük testleri ve canlı dağıtımı ayrı doğrula.
+
+
+## 27 Aralık 2026 — Güvenli aralık dışı tempo karşılaştırma ekranı
+- PR #26 head'inde tempoMatch artık güvenli aralıkta seçenek yoksa recommended: null döndürüyor. Ancak bindTempoControls sonuç kartı eski sözleşmeye göre match.recommended.id okuyordu; 100/150 BPM gibi aralık dışı eşleşmelerde karşılaştırma ekranı TypeError ile çökebilirdi.
+- assets/tempo.js: önerilen seçenek kontrolü optional chaining ile güvenli hale getirildi. Aralık dışı durumda en yakın adayın uygulanabilir öneri olmadığı açıkça yazılır; nearestCandidate yalnızca bilgi amaçlıdır.
+- tests/tempo-match.test.cjs: 100/150 BPM sentetik stereo pulse ile gerçek UI handler'ı çalıştıran regresyon testi eklendi; handler'ın hata vermemesi, güvenli aralık uyarısı ve yanlış Önerilen etiketi göstermemesi doğrulanır.
+- Bu takip dalı PR #26 head'inden türetildi; PR #26 ve diğer açık dallar değiştirilmedi.
+- Yerel checkout mevcut olmadığından Node/Python/browser testleri veya production build bu çalışma ortamında çalıştırılamadı. Yeni commit için GitHub Actions sonucu ayrıca doğrulanacak.
+- Kalan işler: CI Node/syntax/Python/Chromium/WebKit sonuçlarını incele; izinli iki gerçek parçayla üç remix preview/WAV karşılaştırması; fiziksel iPhone Safari; gerçek SMTP, moderasyon, yedekleme, güvenlik/yük testi ve canlı dağıtım.
+- Bu düzeltme tempo analizinin müzikal doğruluğunu veya üretime hazır olmayı kanıtlamaz; yalnızca geçersiz öneri durumunda arayüz çökmesini önler.

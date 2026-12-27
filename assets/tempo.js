@@ -601,15 +601,15 @@ function bindTempoControls(selectRange) {
     result.append(summary);
     for (const option of match.options) {
       const line = document.createElement('p');
-      const recommended = option.id === match.recommended.id ? ' ★ Önerilen' : '';
+      const recommended = match.recommended?.id === option.id ? ' ★ Önerilen' : '';
       line.textContent = option.label + ': B ' + option.targetBpm.toFixed(1) + ' BPM için ' +
         (option.rate * 100).toFixed(1) + '% hız' + (option.inRange ? '' : ' (±30% aralığı dışında)') + recommended;
       result.append(line);
     }
     const warning = document.createElement('p');
-    warning.textContent = match.hasInRange ?
-      'Öneri, ±30% hız aralığında ve 1.0× değerine en yakın seçenektir. Perde korumalı time-stretch henüz uygulanmıyor.' :
-      'Hiçbir seçenek ±30% aralığında değil; öneri en az sapmalı matematiksel seçenektir. Dinleyerek karar ver.';
+    warning.textContent = match.hasInRange
+      ? 'Öneri, ±30% hız aralığında ve 1.0× değerine en yakın seçenektir. Perde korumalı time-stretch henüz uygulanmıyor.'
+      : 'Hiçbir seçenek ±30% güvenli hız aralığında değil. En yakın aday yalnızca bilgi amaçlı gösterilir; otomatik uygulanabilir öneri yoktur.';
     result.append(warning);
   };
 }
