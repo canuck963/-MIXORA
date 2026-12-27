@@ -483,3 +483,20 @@ test('tempo match status reports the weaker excerpt measurement coverage',()=>{
   assert.match(source,/const coverage=Math\.round\(Math\.min\(a\.confidence,b\.confidence\)\*100\)/);
   assert.match(source,/Ölçüm kapsaması %'\+coverage/);
 });
+
+test('tempo comparison UI safely reports when no candidate is inside the allowed rate range',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const controls={tempoA:{},tempoB:{},tempoCompare:{},tempoCompareResult:{
+    children:[],replaceChildren(){this.children=[];},append(node){this.children.push(node);}
+  }};
+  const document={createElement:()=>({textContent:''}),querySelector:()=>({append(){}})};
+  const a=pulseBuffer(48000,100),b=pulseBuffer(48000,150);
+  const scope=vm.createContext({document,$:id=>controls[id],tracks:{A:{buffer:a},B:{buffer:b}},note:()=>{}});
+  vm.runInContext(fs.readFileSync('assets/tempo.js','utf8'),scope);
+  vm.runInContext('bindTempoControls(()=>({start:0,end:12}))',scope);
+  assert.doesNotThrow(()=>controls.tempoCompare.onclick());
+  const text=controls.tempoCompareResult.children.map(node=>node.textContent).join(' ');
+  assert.match(text,/Hiçbir seçenek ±30% güvenli hız aralığında değil/);
+  assert.match(text,/yalnızca bilgi amaçlı/);
+  assert.doesNotMatch(text,/★ Önerilen/);
+});
