@@ -39,3 +39,5 @@
 - Bu arayüz şeffaflığı müzikal kalite kanıtı değildir. Öneri algoritmasının gerçek müzikte üç ayrı ve iyi sonuç verdiği, preview/WAV örneklerinin dinlenmesiyle doğrulanmalıdır.
 - Bu turda yerel checkout yok; Node/Python/browser/production build yerelde çalıştırılmadı. Yeni head için GitHub Actions ayrıca doğrulanmalıdır.
 - Sonraki işler: izinli iki gerçek müzikte üç timeline dinleme ve preview/WAV eşitliği; fiziksel iPhone Safari bellek/playback/share; gerçek SMTP teslimatı, moderasyon, yedek/restore, güvenlik/yük testi ve canlı dağıtım.
+
+- İlk yeni-head CI çalışmasında 122 Node testinden 121'i geçti; mevcut `cancelled preview cannot overwrite...` testi, kart handler'ına eklenen `details` DOM düğümünü VM fixture'ında sağlamadığı için ReferenceError sonrası `pending[1]` beklerken başarısız oldu. Ürün kodu akışını değil test fixture'ını düzelttim: `tests/mix-core.test.cjs` artık `details.textContent` için gerçekçi bir stub sağlıyor. Yeni push CI sonucu tekrar doğrulanacak.
