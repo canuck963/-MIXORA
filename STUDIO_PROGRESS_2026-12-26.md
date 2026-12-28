@@ -41,3 +41,5 @@
 - Sonraki işler: izinli iki gerçek müzikte üç timeline dinleme ve preview/WAV eşitliği; fiziksel iPhone Safari bellek/playback/share; gerçek SMTP teslimatı, moderasyon, yedek/restore, güvenlik/yük testi ve canlı dağıtım.
 
 - İlk yeni-head CI çalışmasında 122 Node testinden 121'i geçti; mevcut `cancelled preview cannot overwrite...` testi, kart handler'ına eklenen `details` DOM düğümünü VM fixture'ında sağlamadığı için ReferenceError sonrası `pending[1]` beklerken başarısız oldu. Ürün kodu akışını değil test fixture'ını düzelttim: `tests/mix-core.test.cjs` artık `details.textContent` için gerçekçi bir stub sağlıyor. Yeni push CI sonucu tekrar doğrulanacak.
+
+- İlk fixture düzeltmesi yeterli olmadı: VM'de `details` nesnesi sağlandı ancak yeni `formatSuggestionDetails()` fonksiyonu da handler'ın çalışma bağlamında tanımlı değildi. İkinci düzeltmede test, bu saf formatter'ı da stub'lıyor; sonraki CI çalışması bu gerçek hatayı doğrulamalı. Ürün kodunda hata kanıtlanmadı; test izolasyonu eksikti.
