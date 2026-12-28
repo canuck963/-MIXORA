@@ -221,7 +221,7 @@ test('cancelled preview cannot overwrite the stop or newer preview message', asy
   let message = 'stopped';
   let selection = 0;
   const scope = vm.createContext({
-    preview: {}, i: 0,
+    preview: {}, details: {textContent:''}, i: 0,
     selectedSuggestion: () => ({name:'Preview ' + ++selection, clips:[], fade:2, description:'test'}),
     play: () => new Promise(resolve => pending.push(resolve)),
     note: text => {message = text;}
