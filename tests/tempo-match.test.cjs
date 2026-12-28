@@ -500,3 +500,30 @@ test('tempo comparison UI safely reports when no candidate is inside the allowed
   assert.match(text,/yalnızca bilgi amaçlı/);
   assert.doesNotMatch(text,/★ Önerilen/);
 });
+
+test('three remix cards expose distinct source ranges and transition geometry',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const source=fs.readFileSync('assets/studio.js','utf8');
+  const start=source.indexOf('function formatSuggestionDetails');
+  const end=source.indexOf('for(let i=0;i<3;i++)',start);
+  assert.ok(start>=0&&end>start,'the shared suggestion summary formatter must exist');
+  const scope=vm.createContext({});
+  vm.runInContext(source.slice(start,end),scope);
+  const emotional=scope.formatSuggestionDetails({fade:2.5,clips:[
+    {id:'A',start:0,end:12},{id:'B',start:0,end:12}
+  ]});
+  const energetic=scope.formatSuggestionDetails({fade:.25,clips:[
+    {id:'A',start:0,end:12},{id:'B',start:4,end:12}
+  ]});
+  const cinematic=scope.formatSuggestionDetails({fade:2,clips:[
+    {id:'A',start:0,end:12},{id:'B',start:0,end:12,overlay:true,delay:4.8}
+  ]});
+  assert.ok(emotional.includes('B 0.0–12.0 sn · sıralı geçiş · geçiş 2.5 sn'));
+  assert.ok(energetic.includes('B 4.0–12.0 sn · sıralı geçiş · geçiş 0.3 sn'));
+  assert.ok(cinematic.includes('bindirme +4.8 sn · geçiş 2.0 sn'));
+  assert.equal(new Set([emotional,energetic,cinematic]).size,3,
+    'the three alternatives must be distinguishable by source range or transition geometry');
+  assert.equal(source.split('details.textContent=formatSuggestionDetails(s)').length-1,2,
+    'preview and apply must display the same generated suggestion summary');
+  assert.ok(source.includes('card.append(title,details,preview,apply)'));
+});

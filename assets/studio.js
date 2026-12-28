@@ -111,14 +111,28 @@ function selectedSuggestion(i){
   }
   return suggestion;
 }
+function formatSuggestionDetails(suggestion){
+  const find=id=>suggestion.clips.find(clip=>clip.id===id);
+  const range=clip=>clip&&Number.isFinite(clip.start)&&Number.isFinite(clip.end)
+    ?clip.start.toFixed(1)+'–'+clip.end.toFixed(1)+' sn':'—';
+  const a=find('A'),b=find('B');
+  const fade=Number.isFinite(suggestion.fade)?suggestion.fade.toFixed(1)+' sn':'—';
+  const transition=b?.overlay
+    ?'bindirme +'+(Number.isFinite(b.delay)?b.delay:0).toFixed(1)+' sn'
+    :'sıralı geçiş';
+  const stretch=b&&Number.isFinite(b.stretchRate)&&Math.abs(b.stretchRate-1)>.005
+    ?' · B '+b.stretchRate.toFixed(2)+'×':'';
+  return 'A '+range(a)+' · B '+range(b)+' · '+transition+' · geçiş '+fade+stretch;
+}
 for(let i=0;i<3;i++){
   const card=document.createElement('div');card.className='suggestion-card';
   const title=document.createElement('h3');title.textContent=(i+1)+'. '+suggestionNames[i];
+  const details=document.createElement('p');details.className='suggestion-details';details.setAttribute('aria-live','polite');details.textContent='Önizleme veya uygulama ile A/B kesitleri ve geçiş özeti burada görünür.';
   const preview=document.createElement('button');preview.textContent='▶ Dinle';preview.dataset.preview=i;preview.setAttribute('aria-label',suggestionNames[i]+' önerisini dinle');
-  preview.onclick=async()=>{try{const s=selectedSuggestion(i);note('⏳ '+s.name+' önizlemesi hazırlanıyor…');if(!await play(s.clips,s.fade))return;note('▶ '+s.name+' önizlemesi. Çizelgen değişmedi. '+s.description);}catch(e){note(e.message);}};
+  preview.onclick=async()=>{try{const s=selectedSuggestion(i);details.textContent=formatSuggestionDetails(s);note('⏳ '+s.name+' önizlemesi hazırlanıyor…');if(!await play(s.clips,s.fade))return;note('▶ '+s.name+' önizlemesi. Çizelgen değişmedi. '+s.description);}catch(e){note(e.message);}};
   const apply=document.createElement('button');apply.textContent='Çizelgeye uygula';apply.dataset.apply=i;apply.setAttribute('aria-label',suggestionNames[i]+' önerisini uygula');
-  apply.onclick=()=>{try{const s=selectedSuggestion(i);stop();clips.splice(0,clips.length,...s.clips);$('fade').value=s.fade;$('fade').dispatchEvent(new Event('input'));render();note(s.name+' hazır. '+s.description);}catch(e){note(e.message);}};
-  card.append(title,preview,apply);$('threeSuggestions').append(card);
+  apply.onclick=()=>{try{const s=selectedSuggestion(i);details.textContent=formatSuggestionDetails(s);stop();clips.splice(0,clips.length,...s.clips);$('fade').value=s.fade;$('fade').dispatchEvent(new Event('input'));render();note(s.name+' hazır. '+s.description);}catch(e){note(e.message);}};
+  card.append(title,details,preview,apply);$('threeSuggestions').append(card);
 }
 const previewStop=document.createElement('button');previewStop.textContent='⏹ Önizlemeyi durdur';previewStop.onclick=()=>{stop();note('⏹ Durduruldu.');};$('threeSuggestions').after(previewStop);
 function openDB(name,store){return new Promise((resolve,reject)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>r.result.createObjectStore(store,{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}

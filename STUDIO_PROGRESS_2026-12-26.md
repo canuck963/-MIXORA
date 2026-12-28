@@ -30,3 +30,16 @@
 - Yerel checkout mevcut olmadığından Node/Python/browser testleri veya production build bu çalışma ortamında çalıştırılamadı. Yeni commit için GitHub Actions sonucu ayrıca doğrulanacak.
 - Kalan işler: CI Node/syntax/Python/Chromium/WebKit sonuçlarını incele; izinli iki gerçek parçayla üç remix preview/WAV karşılaştırması; fiziksel iPhone Safari; gerçek SMTP, moderasyon, yedekleme, güvenlik/yük testi ve canlı dağıtım.
 - Bu düzeltme tempo analizinin müzikal doğruluğunu veya üretime hazır olmayı kanıtlamaz; yalnızca geçersiz öneri durumunda arayüz çökmesini önler.
+
+## 28 Aralık 2026 — Üç remix önerisinin düzenleme farklarını görünür kılma
+- PR #27 head `268bfb5caa51f80de1901326d3341fb3918a8d1f` için GitHub Actions PR run #52119258134 ve push run #52119230968 başarıyla tamamlandı.
+- Yeni geliştirme dalı `codex/remix-suggestion-comparison-details-20261228`, PR #27 head'inden türetildi; PR #1 ve issue #2 korunuyor.
+- `assets/studio.js`: her öneri kartına erişilebilir bir özet satırı eklendi. Kullanıcı Dinle veya Çizelgeye uygula dediğinde aynı `selectedSuggestion()` çıktısından A/B kaynak aralıkları, sıralı/bindirmeli geçiş, geçiş süresi ve varsa B stretch oranı gösterilir. Önizleme çizelgeyi değiştirmez; uygulama aynı öneri üreticisini kullanır.
+- `tests/tempo-match.test.cjs`: Duygusal, Enerjik ve Sinematik için farklı kesit/geçiş geometrilerini formatlayan ortak özetin regresyon testi eklendi; üç özetin ayırt edilebilir olduğu ve önizleme/uygulamanın aynı özetleyiciyi kullandığı kontrol edilir.
+- Bu arayüz şeffaflığı müzikal kalite kanıtı değildir. Öneri algoritmasının gerçek müzikte üç ayrı ve iyi sonuç verdiği, preview/WAV örneklerinin dinlenmesiyle doğrulanmalıdır.
+- Bu turda yerel checkout yok; Node/Python/browser/production build yerelde çalıştırılmadı. Yeni head için GitHub Actions ayrıca doğrulanmalıdır.
+- Sonraki işler: izinli iki gerçek müzikte üç timeline dinleme ve preview/WAV eşitliği; fiziksel iPhone Safari bellek/playback/share; gerçek SMTP teslimatı, moderasyon, yedek/restore, güvenlik/yük testi ve canlı dağıtım.
+
+- İlk yeni-head CI çalışmasında 122 Node testinden 121'i geçti; mevcut `cancelled preview cannot overwrite...` testi, kart handler'ına eklenen `details` DOM düğümünü VM fixture'ında sağlamadığı için ReferenceError sonrası `pending[1]` beklerken başarısız oldu. Ürün kodu akışını değil test fixture'ını düzelttim: `tests/mix-core.test.cjs` artık `details.textContent` için gerçekçi bir stub sağlıyor. Yeni push CI sonucu tekrar doğrulanacak.
+
+- İlk fixture düzeltmesi yeterli olmadı: VM'de `details` nesnesi sağlandı ancak yeni `formatSuggestionDetails()` fonksiyonu da handler'ın çalışma bağlamında tanımlı değildi. İkinci düzeltmede test, bu saf formatter'ı da stub'lıyor; sonraki CI çalışması bu gerçek hatayı doğrulamalı. Ürün kodunda hata kanıtlanmadı; test izolasyonu eksikti.
