@@ -43,3 +43,12 @@
 - İlk yeni-head CI çalışmasında 122 Node testinden 121'i geçti; mevcut `cancelled preview cannot overwrite...` testi, kart handler'ına eklenen `details` DOM düğümünü VM fixture'ında sağlamadığı için ReferenceError sonrası `pending[1]` beklerken başarısız oldu. Ürün kodu akışını değil test fixture'ını düzelttim: `tests/mix-core.test.cjs` artık `details.textContent` için gerçekçi bir stub sağlıyor. Yeni push CI sonucu tekrar doğrulanacak.
 
 - İlk fixture düzeltmesi yeterli olmadı: VM'de `details` nesnesi sağlandı ancak yeni `formatSuggestionDetails()` fonksiyonu da handler'ın çalışma bağlamında tanımlı değildi. İkinci düzeltmede test, bu saf formatter'ı da stub'lıyor; sonraki CI çalışması bu gerçek hatayı doğrulamalı. Ürün kodunda hata kanıtlanmadı; test izolasyonu eksikti.
+
+
+## 29 Aralık 2026 — Sinematik öneride gerçek bindirme garantisi
+- PR #28 head `2af9335a66c83318e9e1723b0e99d29a11be74cd` için push Actions run #52310021758 tamamlandı ve `success` oldu.
+- Kod incelemesinde `MixCore.suggestions()` Sinematik B gecikmesini yalnızca A kesitinin %40'ı olarak hesaplıyordu. A kesiti B'den çok uzunsa (A=60 sn, B=1 sn) B, A bittikten sonra başlayabiliyor; buna rağmen `overlay:true` ve UI “bindirme” diyordu.
+- `assets/mix-core.js`: gecikme artık A ve B kesitlerinin ikisinin de süresine göre sınırlandırılır; B, A bitmeden başlar ve kısa kesitlerde yaklaşık 150 ms ortak süre bırakılır.
+- `tests/tempo-match.test.cjs`: 60 sn/1 sn, 8 sn/0,3 sn ve 0,5 sn/0,5 sn senaryolarında gerçek timeline örtüşmesi doğrulanır.
+- Kalan işler: yeni PR CI Node/syntax/Python/Chromium/WebKit sonuçları; iki izinli gerçek ses dosyasında dinleme ve preview/WAV eşitliği; fiziksel iPhone Safari; SMTP teslimatı, moderasyon, yedek/geri yükleme, güvenlik/yük testi ve canlı dağıtım.
+- Bu düzeltme timeline geometrisini garanti eder; müzikal kalite veya doğru downbeat garantisi değildir. main ve PR #1 değiştirilmedi.
