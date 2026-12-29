@@ -34,10 +34,13 @@ function suggestions(a,b,selections){
   }
   const clip=(id,extra={})=>({id,...ranges[id],volume:.85,effect:'none',impact:0,overlay:false,...extra});
   const ad=ranges.A.end-ranges.A.start;
+  const bd=ranges.B.end-ranges.B.start;
+  // Cinematic must create a real overlap, including for short B excerpts.
+  const cinematicDelay=Math.min(ad*.4,Math.max(0,Math.min(ad,bd)-.15));
   return [
     {name:'Duygusal',description:'Seçtiğin iki bölüm arasında yumuşak geçiş.',fade:5,clips:[clip('A'),clip('B')]},
     {name:'Enerjik',description:'Seçtiğin giriş noktalarında kısa geçiş; ek bas efekti yok.',fade:.25,clips:[clip('A',{volume:.95}),clip('B',{volume:.95})]},
-    {name:'Sinematik',description:'B, A’nın üzerine girer; A’nın sesi azalır. Vokaller çakışabilir; dinleyerek kontrol et.',fade:2,clips:[clip('A'),clip('B',{overlay:true,delay:ad*.4,overVol:.8,duck:true})]}
+    {name:'Sinematik',description:'B, A’nın üzerine girer; A’nın sesi azalır. Vokaller çakışabilir; dinleyerek kontrol et.',fade:2,clips:[clip('A'),clip('B',{overlay:true,delay:cinematicDelay,overVol:.8,duck:true})]}
   ];
 }
 function applyPeakCeiling(buffer, ceilingDb = -1) {
