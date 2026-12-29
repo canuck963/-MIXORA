@@ -527,3 +527,16 @@ test('three remix cards expose distinct source ranges and transition geometry',(
     'preview and apply must display the same generated suggestion summary');
   assert.ok(source.includes('card.append(title,details,preview,apply)'));
 });
+
+test('cinematic suggestion always overlaps short selected excerpts instead of delaying B past A',()=>{
+  const cases=[{a:60,b:1,max:.85},{a:8,b:.3,max:.15},{a:.5,b:.5,max:.35}];
+  for(const item of cases){
+    const s=suggestions(90,90,{A:{start:0,end:item.a},B:{start:0,end:item.b}})[2];
+    const timeline=plan(s.clips,s.fade);
+    assert.equal(s.clips[1].overlay,true);
+    assert.ok(s.clips[1].delay>=0&&s.clips[1].delay<=item.max+1e-9);
+    assert.ok(timeline.items[1].at<timeline.items[0].at+timeline.items[0].dur,'B must begin before A ends');
+    const overlap=timeline.items[0].at+timeline.items[0].dur-timeline.items[1].at;
+    assert.ok(overlap>=.149,'retain approximately 150 ms overlap for short excerpts');
+  }
+});
