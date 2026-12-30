@@ -540,3 +540,32 @@ test('cinematic suggestion always overlaps short selected excerpts instead of de
     assert.ok(overlap>=.149,'retain approximately 150 ms overlap for short excerpts');
   }
 });
+
+
+test('cinematic beat alignment is capped to preserve a real output-time overlap',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const source=fs.readFileSync('assets/studio.js','utf8');
+  const start=source.indexOf('function selectedSuggestion');
+  const end=source.indexOf('function formatSuggestionDetails',start);
+  assert.ok(start>=0&&end>start);
+  const ranges={A:{start:0,end:10},B:{start:0,end:8}};
+  const scope=vm.createContext({
+    tracks:{A:{buffer:{duration:10}},B:{buffer:{duration:8}}},
+    $:id=>({value:ranges[id.slice(-1)].start===0
+      ?(id.startsWith('start')?0:ranges[id.slice(-1)].end)
+      :ranges[id.slice(-1)].start}),
+    MixCore:{suggestions:()=>({name:'Sinematik',description:'test',fade:2,clips:[
+      {id:'A',start:0,end:10,overlay:false},
+      {id:'B',start:0,end:8,overlay:true,delay:3.85}
+    ]})},
+    alignOverlayPair:()=>({start:0.2,delay:9,aBpm:120,bBpm:120,sourceBBpm:120,stretchRate:1,driftSeconds:0,confidence:.9})
+  });
+  vm.runInContext(source.slice(start,end),scope);
+  const result=scope.selectedSuggestion(2);
+  assert.equal(result.clips[1].start,.2);
+  assert.ok(Math.abs(result.clips[1].delay-7.85)<1e-9,
+    'beat alignment must not move B beyond the 150 ms overlap budget');
+  const timeline=plan(result.clips,result.fade);
+  assert.ok(timeline.items[1].at<timeline.items[0].at+timeline.items[0].dur);
+  assert.ok(timeline.items[0].at+timeline.items[0].dur-timeline.items[1].at>=.149);
+});
