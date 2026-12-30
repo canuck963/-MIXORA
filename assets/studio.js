@@ -102,7 +102,14 @@ function selectedSuggestion(i){
       suggestion.description += ' A/B kesitlerinde güvenilir ve düşük kaymalı vuruş eşleşmesi bulunamadı; varsayılan giriş korundu.';
     } else {
       entry.start = alignment.start;
-      entry.delay = alignment.delay;
+      // Beat alignment can move A's chosen onset later than the geometric
+      // overlap budget. Keep the aligned phase, but never let it move B so
+      // late that a cinematic overlay becomes sequential or loses its
+      // minimum audible overlap (measured in output seconds after WSOLA).
+      const aDuration = ranges.A.end - ranges.A.start;
+      const bOutputDuration = (entry.end - entry.start) / (entry.stretchRate ?? 1);
+      const maxOverlayDelay = Math.max(0, Math.min(aDuration, bOutputDuration) - 0.15);
+      entry.delay = Math.min(Math.max(0, alignment.delay), maxOverlayDelay);
       suggestion.description += ' A/B giriş vuruşları eşleştirildi (' + alignment.aBpm + '/' +
         alignment.bBpm + ' BPM; B kaynak ' + alignment.sourceBBpm + ' BPM × ' +
         alignment.stretchRate.toFixed(2) + '; öngörülen kayma ' +
