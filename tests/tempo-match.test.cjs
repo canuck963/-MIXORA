@@ -554,10 +554,10 @@ test('cinematic beat alignment is capped to preserve a real output-time overlap'
     $:id=>({value:ranges[id.slice(-1)].start===0
       ?(id.startsWith('start')?0:ranges[id.slice(-1)].end)
       :ranges[id.slice(-1)].start}),
-    MixCore:{suggestions:()=>({name:'Sinematik',description:'test',fade:2,clips:[
+    MixCore:{suggestions:()=>[null,null,{name:'Sinematik',description:'test',fade:2,clips:[
       {id:'A',start:0,end:10,overlay:false},
       {id:'B',start:0,end:8,overlay:true,delay:3.85}
-    ]})},
+    ]}]},
     alignOverlayPair:()=>({start:0.2,delay:9,aBpm:120,bBpm:120,sourceBBpm:120,stretchRate:1,driftSeconds:0,confidence:.9})
   });
   vm.runInContext(source.slice(start,end),scope);
