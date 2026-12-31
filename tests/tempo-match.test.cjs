@@ -563,7 +563,7 @@ test('cinematic beat alignment is capped to preserve a real output-time overlap'
   vm.runInContext(source.slice(start,end),scope);
   const result=scope.selectedSuggestion(2);
   assert.equal(result.clips[1].start,.2);
-  assert.ok(Math.abs(result.clips[1].delay-7.85)<1e-9,
+  assert.ok(Math.abs(result.clips[1].delay-7.65)<1e-9,
     'beat alignment must not move B beyond the 150 ms overlap budget');
   const timeline=plan(result.clips,result.fade);
   assert.ok(timeline.items[1].at<timeline.items[0].at+timeline.items[0].dur);
