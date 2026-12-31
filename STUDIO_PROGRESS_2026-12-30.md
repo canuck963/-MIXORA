@@ -32,3 +32,10 @@
 - Yeni commit: `e75f4ff8b393010cd6c633ce421949cf82d61289`. Yeni dal: `codex/fix-cinematic-alignment-test-fixture-20261231`, taban PR #30 head.
 - Bu düzeltmenin yeni Actions çalışması henüz sonuçlanmadı; CI yeniden doğrulanmalı. Yerel checkout olmadığı için yerel Node/Python/browser/build çalıştırılmadı.
 - Kalanlar: gerçek müzikle üç öneriyi dinleme ve preview/WAV/WSOLA eşitliği; fiziksel iPhone Safari; üretim SMTP, moderasyon, yedek/geri yükleme, güvenlik/yük testi ve dağıtım.
+
+
+### 31 Aralık CI ikinci turu — doğru çıktı süresi beklentisi
+
+- İlk fixture düzeltmesinden sonra Actions run #52976996329, 124 testten 123'ünü geçti; aynı regresyon testinde artık gerçek hesaplama beklentisi yanlış çıktı.
+- Hizalama `entry.start` değerini 0.2 sn'ye taşıdığı için B'nin kullanılabilir kaynak/çıktı süresi 8.0 değil 7.8 sn olur. 150 ms güvenlik payıyla doğru maksimum gecikme 7.65 sn'dir (7.85 sn değil).
+- Regresyon assertion'ı 7.65 sn olarak düzeltildi; ürün kodu değişmedi. Yeni Actions sonucu yeniden kontrol edilmeli.
