@@ -19,6 +19,9 @@ function plan(list, fade=1){
     if(!Number.isFinite(stretchRate)||stretchRate<.8||stretchRate>1.25)throw Error('Tempo eşitleme oranı 0,80–1,25 aralığında olmalı.');
     const dur=(c.end-c.start)/stretchRate,prev=items.at(-1);
     const delay=c.delay??0;if(!Number.isFinite(delay)||delay<0||delay>420)throw Error('Geçersiz gecikme.');
+    // An overlay whose delay reaches the previous clip's output end is not an overlay.
+    // Validate against output duration (after stretch), not source duration.
+    if(c.overlay&&prev&&delay>=prev.dur)throw Error('Bindirme gecikmesi önceki bölümün çıktı süresinden kısa olmalı.');
     const at=!prev?0:c.overlay?prev.at+delay:Math.max(0,end-Math.min(fade,dur/2,prev.dur/2));
     items.push({c,dur,at});end=Math.max(end,at+dur);
   }
